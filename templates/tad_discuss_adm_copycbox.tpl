@@ -1,22 +1,27 @@
 <div class="container-fluid">
   <{if $show_error=='1'}>
-    <div class="jumbotron bg-light p-5 rounded-lg m-3">
-      <h1><{$msg|default:''}></h1>
+    <div class="bg-light p-5 rounded-3 m-3">
+      <h3><{$msg|default:''}></h3>
       <{$other_msg|default:''}>
     </div>
   <{else}>
-    <a href="copycbox.php?op=copycbox" data-post-token="<{$post_token}>" class="btn btn-lg btn-danger pull-right float-right pull-end"><{$smarty.const._MA_TADDISCUS_IMPORT_FORM_CBOX}></a>
+    <button type="button" data-post-url="copycbox.php?op=copycbox" data-post-token="<{$post_token}>" class="btn btn-lg btn-danger float-end mb-2"><{$smarty.const._MA_TADDISCUS_IMPORT_FORM_CBOX}></button>
+    <div class="clearfix"></div>
     <{$bar|default:''}>
+    <div class="table-responsive" tabindex="0" aria-label="<{$smarty.const._MA_TADDISCUS_CBOX_LIST}>">
     <table class="table table-striped table-bordered table-hover">
+    <caption class="visually-hidden" style="caption-side: top;"><{$smarty.const._MA_TADDISCUS_CBOX_LIST}></caption>
+    <thead>
     <tr>
-      <th>publisher</th>
-      <th>uid</th>
-      <th>msg</th>
-      <th>post_date</th>
-      <th>ip</th>
-      <th>only_root</th>
-      <th>root_msg</th>
+      <th scope="col">publisher</th>
+      <th scope="col">uid</th>
+      <th scope="col">msg</th>
+      <th scope="col">post_date</th>
+      <th scope="col">ip</th>
+      <th scope="col">only_root</th>
+      <th scope="col">root_msg</th>
     </tr>
+    </thead>
 
     <tbody>
 
@@ -35,6 +40,7 @@
 
     </tbody>
     </table>
+    </div>
     <{$bar|default:''}>
   <{/if}>
 </div>

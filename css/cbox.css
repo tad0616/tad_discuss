@@ -141,16 +141,16 @@ div.cbox {
 }
 
 .cbox_date {
-  font-size: 62.5%;
+  font-size: 0.875em;
   text-align: right;
   font-family: Arial;
   margin: 8px 0px 2px;
-  color:#a0a0a0;
+  color:#595959;
 }
 
 .cbox_ip {
-  font-size: 62.5%;
-  color: rgb(204,102,0);
+  font-size: 0.875em;
+  color: #A35200;
   font-family: Arial;
   margin-bottom: 2px;
 }
@@ -162,37 +162,32 @@ div.cbox {
 }
 
 .lock_msg {
-  color: red;
+  color: #B00020;
 }
 
 div.remsg {
-  color: rgb(102,153,0);
+  color: #4D7300;
   display: inline;
 }
 
-table.cbox_tbl {
+.cbox_tbl {
   width: 100%;
   padding: 0px;
   border-collapse: collapse;
   background-color: #FFFFFF;
 }
 
-table.cbox_tbl td {
+.cbox_tbl > div {
   padding: 1px;
 }
 
-table.cbox_tbl td.title {
-  background-color: transparent;
-  color: rgb(0,0,0);
-  text-align: right;
-  vertical-align: middle;
+.cbox_row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-table.cbox_tbl td.col {
-  background-color: transparent;
-}
-
-table.cbox_tbl input.name {
+.cbox_tbl input.name {
   background-color: rgb(237,243,247);
   border: 1px solid rgb(217,223,227);
   color: rgb(80,80,80);
@@ -227,26 +222,50 @@ textarea#DiscussContent {
 /*Don't remove this. we still use this for individual demos. only the front pages use images as of now*/
   float: left;
 }
-.carousel a.prev, .carousel a.next {
+.carousel .prev, .carousel .next {
   display: block;
   float: left;
-  width: 19px;
-  height: 19px;
-  text-decoration: none;
-  background: url("images/imageNavLeft.gif") left 0px no-repeat;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: url("../images/imageNavLeft.gif") center no-repeat;
 }
-.carousel a.next {
-  background: url("images/imageNavRight.gif") right 0px no-repeat;
+.carousel .next {
+  background-image: url("../images/imageNavRight.gif");
 }
-.carousel a.next:hover {
-  background-image: url("images/imageNavRightHover.gif");
+.carousel .next:hover {
+  background-image: url("../images/imageNavRightHover.gif");
 }
-.carousel a.prev:hover {
-  background-image: url("images/imageNavLeftHover.gif");
+.carousel .prev:hover {
+  background-image: url("../images/imageNavLeftHover.gif");
 }
-.carousel a:hover, .carousel a:active {
-  border: none;
-  outline: none;
+.cbox button:focus-visible, .txt_msg button:focus-visible, .cbox_date button:focus-visible {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+.smile_btn, .del_btn, .reload_btn {
+  padding: 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.reload_btn {
+  color: #0056B3;
+  text-decoration: underline;
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 .carousel .jCarouselLite {
   margin-left: auto;
@@ -268,7 +287,7 @@ textarea#DiscussContent {
   height: 19px;
   margin: 1px;
 }
-td#smile {
+#smile {
   background-color: rgb(240,240,240);
 }
 

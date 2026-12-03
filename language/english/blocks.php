@@ -24,3 +24,9 @@ define('_MB_TADDISCUS_FONT_COLOR', 'Text Color dialog reply:');
 define('_MB_TADDISCUS_APPLY_RULE', 'Apply to "automatically" switch Forums setting?');
 
 define('_MB_TADDISCUS_BOARDTITLE', 'Forum');
+define('_MB_TADDISCUS_CBOX_CONTENT', 'ChatBox messages');
+define('_MB_TADDISCUS_CBOX_FORM', 'ChatBox post form');
+define('_MB_TADDISCUS_HOT_LIST', 'Hot Discussions');
+define('_MB_TADDISCUS_NEW_LIST', 'Latest Discussions');
+define('_MB_TADDISCUS_PRIVATE', 'Private post');
+define('_MB_TADDISCUS_OPEN_NEW_WIN', 'Opens in new window');

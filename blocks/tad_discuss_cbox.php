@@ -144,50 +144,52 @@ function tad_discuss_cbox_edit($options)
     </style>
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_SELECT_BOARD . "</lable>
+            <label class='my-label' for='tad_discuss_cbox_opt0'>" . _MB_TADDISCUS_SELECT_BOARD . "</label>
             <div class='my-content'>
-                <select name='options[0]' class='my-input'>
+                <select name='options[0]' id='tad_discuss_cbox_opt0' class='my-input'>
                     <option value='0'>" . _MB_TADDISCUS_ALL_BOARD . "</option>
                     $opt
                 </select>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_HEIGHT . "</lable>
+            <label class='my-label' for='tad_discuss_cbox_opt1'>" . _MB_TADDISCUS_HEIGHT . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[1]' value='{$options[1]}' size=6>px
+                <input type='text' class='my-input' name='options[1]' id='tad_discuss_cbox_opt1' value='{$options[1]}' size=6>px
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_BORDER_COLOR . "</lable>
+            <label class='my-label' for='tad_discuss_cbox_opt2'>" . _MB_TADDISCUS_BORDER_COLOR . "</label>
             <div class='my-content'>
                 <div class='input-group'>
-                    <input type='text' class='my-input color-picker' data-hex='true' name='options[2]' value='{$options[2]}' size=8>
+                    <input type='text' class='my-input color-picker' data-hex='true' name='options[2]' id='tad_discuss_cbox_opt2' value='{$options[2]}' size=8>
                 </div>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_BG_COLOR . "</lable>
+            <label class='my-label' for='tad_discuss_cbox_opt3'>" . _MB_TADDISCUS_BG_COLOR . "</label>
             <div class='my-content'>
                 <div class='input-group'>
-                    <input type='text' class='my-input color-picker' data-hex='true' name='options[3]' value='{$options[3]}' size=8>
+                    <input type='text' class='my-input color-picker' data-hex='true' name='options[3]' id='tad_discuss_cbox_opt3' value='{$options[3]}' size=8>
                 </div>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_FONT_COLOR . "</lable>
+            <label class='my-label' for='tad_discuss_cbox_opt4'>" . _MB_TADDISCUS_FONT_COLOR . "</label>
             <div class='my-content'>
                 <div class='input-group'>
-                    <input type='text' class='my-input color-picker' data-hex='true' name='options[4]' value='{$options[4]}' size=8>
+                    <input type='text' class='my-input color-picker' data-hex='true' name='options[4]' id='tad_discuss_cbox_opt4' value='{$options[4]}' size=8>
                 </div>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'><a href='" . XOOPS_URL . "/modules/tad_discuss/admin/cbox_setup.php' target='_blank'>" . _MB_TADDISCUS_APPLY_RULE . "</a></lable>
+            <fieldset class='border-0 p-0 m-0'>
+            <legend class='my-label fs-6'><a href='" . XOOPS_URL . "/modules/tad_discuss/admin/cbox_setup.php' target='_blank' rel='noopener noreferrer'>" . _MB_TADDISCUS_APPLY_RULE . "<span class='visually-hidden'> (" . _MB_TADDISCUS_OPEN_NEW_WIN . ")</span></a></legend>
             <div class='my-content'>
-                <input type='radio' name='options[5]' value='1' $options5_1>" . _YES . "
-                <input type='radio' name='options[5]' value='0' $options5_0>" . _NO . '
+                <label><input type='radio' name='options[5]' value='1' $options5_1>" . _YES . "</label>
+                <label><input type='radio' name='options[5]' value='0' $options5_0>" . _NO . '</label>
             </div>
+            </fieldset>
         </li>
     </ol>';
 

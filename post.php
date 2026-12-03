@@ -44,7 +44,7 @@ $xoopsLogger->activated = false;
 /*-----------秀出結果區--------------*/
 echo "
 <!DOCTYPE html>
-<html lang='en'>
+<html lang='" . _LANGCODE . "'>
 <head>
   <meta charset='" . _CHARSET . "'>
   <meta http-equiv='X-UA-Compatible' content='IE=edge'>
@@ -57,10 +57,6 @@ if ('reload' === $op) {
     window.open('" . XOOPS_URL . "/modules/tad_discuss/cbox.php?BoardID={$BoardID}','discussCboxMain');
     window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?BoardID={$BoardID}','discussCboxForm');
     </script>";
-}
-
-if (!empty($_GET['msg'])) {
-    echo "<script type='text/javascript'>alert(" . json_encode((string) $_GET['msg'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ")</script>";
 }
 
 echo "\n</head>";
@@ -86,16 +82,17 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
 
             $main = "
             <body class='error_bg'>
-              <h3 style='display: none;'>POST Form</h3>
-              <div class='error_bg' style='color:#6C0000;font-size: 75%;line-height:150%;padding:10px 10px;'>
+              <h3 class='visually-hidden'>POST Form</h3>
+              <div class='error_bg' style='color:#6C0000;font-size: 92%;line-height:150%;padding:10px 10px;'>
               " . _MD_TADDISCUS_NEED_BOARDID . "
                 $formValidator_code
                 <form action='post.php' method='post'>
-                  <input type='text' name='boardTitle' id='boardTitle' style='width:100%'; class='validate[required]' value='$boardTitle' onClick=\"if(this.value=='" . _MD_TADDISCUS_INPUT_BOARDTITLE . "'){this.value='';}\">
-                  <input type='text' name='setupRule' id='setupRule' style='width:100%'; class='validate[required]' value='$setupRule'>
+                  <label for='boardTitle' class='visually-hidden'>" . _MD_TADDISCUS_BOARD_NAME . "</label>
+                  <input type='text' name='boardTitle' id='boardTitle' style='width:100%' class='validate[required]' placeholder='$boardTitle' required aria-required='true'>
+                  <input type='text' name='setupRule' id='setupRule' style='width:100%' class='validate[required]' value='$setupRule'>
                   <input type='hidden' name='op' value='fast_add_borard'>
                   $token
-                  <div>" . _MD_TADDISCUS_SETUPRULE . "</div>
+                  <label for='setupRule'>" . _MD_TADDISCUS_SETUPRULE . "</label>
                   <input type='submit' value='" . _MD_TADDISCUS_ADD_BOARD . "'>
                 </form>
               </div>
@@ -103,7 +100,7 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
         } else {
             $main = "
             <body class='error_bg'>
-              <h3 style='display: none;'>POST Form</h3>
+              <h3 class='visually-hidden'>POST Form</h3>
               <div class='error_bg' style='color:#6C0000;font-size: 92%;line-height:180%;padding:20px 10px;'>
               " . _MD_TADDISCUS_NEED_BOARDID . "
               </div>
@@ -137,7 +134,7 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
     if (!$gpermHandler->checkRight('forum_post', $BoardID, $groups, $module_id)) {
         $main = "
       <body>
-      <h1 style=\"display:none;\">Need Login</h1>
+      <h3 class='visually-hidden'>Need Login</h3>
       <div class='need_login'>" . sprintf(_MD_TADDISCUS_NEED_LOGIN, $BoardID, $BoardID) . '</div>
       </body>';
 
@@ -169,21 +166,33 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
         sort($smile_gif);
         $smile_li = '';
         foreach ($smile_gif as $file) {
-            $smile_li .= "<li><img src='" . XOOPS_URL . "/modules/tad_discuss/{$dir}{$file}'  width='19' height='19' alt='{$file}' onClick='insertAtCursor(document.myForm.DiscussContent,\"[{$file}]\")' ></li>\n";
+            $smile_li .= "<li><button type='button' class='smile_btn' onclick='insertAtCursor(document.myForm.DiscussContent,\"[{$file}]\")' aria-label='" . _MD_TADDISCUS_INSERT_SMILE . " " . mb_substr($file, 1, -4) . "'><img src='" . XOOPS_URL . "/modules/tad_discuss/{$dir}{$file}' alt=''></button></li>\n";
         }
 
         $js = "
       $(document).ready(function() {
         var w=$('.carousel').width();
         if(w > 600) w=600;
-        var smile_num=Math.floor((w-60)/19);
+        var smile_num=Math.floor((w-60)/25); // 19px emoji + button padding
         $(\".jCarouselLite\").jCarouselLite({
           btnNext: \".next\",
           btnPrev: \".prev\",
           visible: smile_num,
-          scroll: smile_num
+          scroll: smile_num,
+          afterEnd: syncSmileFocus
         });
+        syncSmileFocus();
       });
+
+      // jCarouselLite clones items for looping; only the emojis in view may take keyboard focus
+      function syncSmileFocus() {
+        var box = $('.jCarouselLite')[0].getBoundingClientRect();
+        $('.jCarouselLite .smile_btn').each(function() {
+          var r = this.getBoundingClientRect();
+          var inView = r.left >= box.left - 1 && r.right <= box.right + 1;
+          $(this).attr('tabindex', inView ? null : '-1').attr('aria-hidden', inView ? null : 'true');
+        });
+      }
 
       function insertAtCursor(myField, myValue) {
         //IE support
@@ -203,24 +212,24 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
       }";
 
         $smile_all = "
-      <tr><td colspan=2 id='smile'>
-        <div class='carousel' style='height:24px;'>
-          <a href='#' class='prev'>&nbsp</a>
-          <div class='jCarouselLite' align=center><ul>$smile_li</ul></div>
-          <a href='#' class='next'>&nbsp</a>
+      <div id='smile'>
+        <div class='carousel'>
+          <button type='button' class='prev'><span class='visually-hidden'>" . _MD_TADDISCUS_PREV_SMILE . "</span></button>
+          <div class='jCarouselLite'><ul>$smile_li</ul></div>
+          <button type='button' class='next'><span class='visually-hidden'>" . _MD_TADDISCUS_NEXT_SMILE . "</span></button>
           <div class='clear'></div>
         </div>
-      </td></tr>";
+      </div>";
     }
 
     $jquery = Utility::get_jquery();
     //加入Token安全機制
     $token            = Utility::token_form('return');
     $DiscussTitleForm = empty($ReDiscussID) ? "
-  <tr>
-    <td colspan=2><input type='text' name='DiscussTitle' value='' style='width:100%' placeholder='" . _MD_TADDISCUS_INPUT_TITLE . "' class='form-control validate[required]'>
-    </td>
-  </tr>" : '';
+  <div>
+    <label for='DiscussTitle' class='visually-hidden'>" . _MD_TADDISCUS_INPUT_TITLE . "</label>
+    <input type='text' name='DiscussTitle' id='DiscussTitle' value='' style='width:100%' placeholder='" . _MD_TADDISCUS_INPUT_TITLE . "' class='form-control validate[required]'>
+  </div>" : '';
 
     $main = "
     <body bgcolor='#FCFCFC'>
@@ -235,53 +244,55 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
        nowChr = value.length;
     }
     function check(){
+        var msg = document.getElementById('post_msg');
+        var box = document.getElementById('DiscussContent');
         if(nowChr < minChr){
-          alert('" . sprintf(_MD_TADDISCUS_MSG_MIN, 4) . "');
-          return;
+          msg.textContent = " . json_encode(sprintf(_MD_TADDISCUS_MSG_MIN, 4, '{n}'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) . ".replace('{n}', minChr - nowChr);
+          box.setAttribute('aria-invalid', 'true');
+          box.focus();
+          return false;
         }
-        document.myForm.submit();
+        msg.textContent = '';
+        box.removeAttribute('aria-invalid');
+        return true;
+    }
+    function reloadCbox(){
+        window.open('" . XOOPS_URL . "/modules/tad_discuss/cbox.php?BoardID={$BoardID}','discussCboxMain');
+        window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?BoardID={$BoardID}','discussCboxForm');
     }
     </script>
-    <h3 style='display:none;'>Post Form</h3>
+    <h3 class='visually-hidden'>Post Form</h3>
     <div class='cbox'>
-    <form action='{$_SERVER['PHP_SELF']}' method='post' name='myForm' id='myForm' enctype='multipart/form-data' >
-    <table class='cbox_tbl' style='width:98%'>
-    <tr>
-      <td class='col'>{$publisher_txt}
-      <!--div style='font-size: 62.5%'>\$BoardID=$BoardID,\$DiscussID=$DiscussID,\$ReDiscussID=$ReDiscussID</div-->
-      </td>
-      <td>
-        <img src='images/reload.png' alt='reload' align='absmiddle' hspace=2 onclick=\"window.open('" . XOOPS_URL . "/modules/tad_discuss/cbox.php?BoardID={$BoardID}','discussCboxMain');window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?BoardID={$BoardID}','discussCboxForm');\">
-        <span onclick=\"window.open('" . XOOPS_URL . "/modules/tad_discuss/cbox.php?BoardID={$BoardID}','discussCboxMain');window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?BoardID={$BoardID}','discussCboxForm');\" style='cursor:pointer;color:#3366CC'>" . _MD_TADDISCUS_RELOAD . "</span>
-    </td>
-    </tr>
+    <form action='{$_SERVER['PHP_SELF']}' method='post' name='myForm' id='myForm' enctype='multipart/form-data' onsubmit='return check();'>
+    <div class='cbox_tbl'>
+    <div class='cbox_row'>
+      <div>{$publisher_txt}</div>
+      <button type='button' class='reload_btn' onclick='reloadCbox();'><img src='images/reload.png' alt='' aria-hidden='true'> " . _MD_TADDISCUS_RELOAD . "</button>
+    </div>
 
     $DiscussTitleForm
 
+    <div>
+      <label for='DiscussContent' class='visually-hidden'>" . _MD_TADDISCUS_MSG . "</label>
+      <textarea name='DiscussContent' id='DiscussContent' style='width:100%' onkeyup='count(this.value)' placeholder='" . _MD_TADDISCUS_MSG . "' required aria-required='true' aria-describedby='post_msg'></textarea>
+      <div id='post_msg' class='lock_msg' role='alert'></div>
+    </div>
 
-    <tr>
-      <td class='col' colspan=2>
-        <textarea name='DiscussContent' id='DiscussContent' style='width:100%' onkeyUp='count(this.value)' onClick=\"if(this.value=='" . _MD_TADDISCUS_MSG . "')this.value=''\">" . _MD_TADDISCUS_MSG . "</textarea>
-      </td>
-    </tr>
-
-    <tr>
-      <td class='col' colspan=2 style='text-align:right;'>
-        <input type='checkbox' name='only_root' value='1'><span style='font-size:80%'>" . _MD_TADDISCUS_ONLY_ROOT . "</span>
-        <input type='hidden' name='BoardID' value='{$BoardID}'>
-        <input type='hidden' name='DiscussID' value='{$DiscussID}'>
-        <input type='hidden' name='ReDiscussID' value='{$ReDiscussID}'>
-        <input type='hidden' name='publisher' value='{$publisher}'>
-        <input type='hidden' name='op' value='insert_tad_discuss'>
+    <div style='text-align:right;'>
+      <label><input type='checkbox' name='only_root' value='1'> " . _MD_TADDISCUS_ONLY_ROOT . "</label>
+      <input type='hidden' name='BoardID' value='{$BoardID}'>
+      <input type='hidden' name='DiscussID' value='{$DiscussID}'>
+      <input type='hidden' name='ReDiscussID' value='{$ReDiscussID}'>
+      <input type='hidden' name='publisher' value='{$publisher}'>
+      <input type='hidden' name='op' value='insert_tad_discuss'>
       {$token}
-        <input type='button' value='" . _TAD_SAVE . "' style='height:100%' onClick='check();'>
-        $upform
-      </td>
-    </tr>
+      <button type='submit'>" . _TAD_SAVE . "</button>
+      $upform
+    </div>
 
     $smile_all
 
-    </table>
+    </div>
     </form></div>
     </body>";
 

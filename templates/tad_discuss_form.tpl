@@ -1,7 +1,7 @@
 <{if $BoardTitle|default:false}>
-    <h2><{$BoardTitle|default:''}></h2>
+    <h3><{$BoardTitle|default:''}></h3>
 <{else}>
-    <h2 class="sr-only visually-hidden">No Discuss Title</h2>
+    <h3 class="sr-only visually-hidden"><{$smarty.const._MD_TADDISCUS_NO_TITLE}></h3>
 <{/if}>
 
 <form action="discuss.php" method="post" id="myForm" enctype="multipart/form-data" class="form-horizontal" role="form">

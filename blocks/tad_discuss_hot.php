@@ -94,15 +94,15 @@ function tad_discuss_hot_edit($options)
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_SHOW_DISCUSS_AMOUNT . "</lable>
+            <label class='my-label' for='tad_discuss_hot_opt0'>" . _MB_TADDISCUS_SHOW_DISCUSS_AMOUNT . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
+                <input type='text' class='my-input' name='options[0]' id='tad_discuss_hot_opt0' value='{$options[0]}' size=6>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_WITHIN_DAYS_DISCUSS . "</lable>
+            <label class='my-label' for='tad_discuss_hot_opt1'>" . _MB_TADDISCUS_WITHIN_DAYS_DISCUSS . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[1]' value='{$options[1]}' size=6>
+                <input type='text' class='my-input' name='options[1]' id='tad_discuss_hot_opt1' value='{$options[1]}' size=6>
             </div>
         </li>
     </ol>";

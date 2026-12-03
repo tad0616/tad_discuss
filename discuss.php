@@ -213,7 +213,6 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
         redirect_header('index.php', 3, _MD_TADDISCUS_BOARD_UNABLE);
     }
 
-    //$BoardTitle=(empty($DefDiscussID) and empty($DefReDiscussID))?"<h1><a href='discuss.php?BoardID=$BoardID'>{$Board['BoardTitle']}</a></h1>":"";
     //die('$BoardID:'.$BoardID.',$DefDiscussID:'.$DefDiscussID.',$DefReDiscussID:'.$DefReDiscussID);
     if (!empty($BoardID) and empty($DefDiscussID) and empty($DefReDiscussID)) {
         $BoardTitle = get_board_title($BoardID);

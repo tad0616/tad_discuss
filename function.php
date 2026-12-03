@@ -61,14 +61,10 @@ function talk_bubble($BoardID = '', $DiscussID = '', $DiscussContent = '', $dir 
         $pic         = !empty($user_avatar) ? XOOPS_URL . '/uploads/' . $user_avatar : $pic;
     }
 
-    $pic_js = $pic_css = '';
-
     $now_uid = is_object($xoopsUser) ? $xoopsUser->uid() : '0';
 
-    if ($now_uid == $uid) {
-        $pic_js  = "onClick=\"location.href='" . XOOPS_URL . "/edituser.php?op=avatarform'\"";
-        $pic_css = 'cursor:pointer;';
-    }
+    // 本人的頭像做成連結（樣板以 <a href> 輸出，可用鍵盤操作）
+    $avatar_url = ($now_uid == $uid) ? XOOPS_URL . '/edituser.php?op=avatarform' : '';
 
     $like = (!empty($DiscussID) && 'tad_discuss_form' !== $op) ? true : false;
     //$fun=(isMine($uid,$BoardID) and !empty($BoardID) and !empty($DiscussID) and $op!='tad_discuss_form')?true:false;
@@ -93,8 +89,7 @@ function talk_bubble($BoardID = '', $DiscussID = '', $DiscussContent = '', $dir 
     $all['width']   = $width;
     $all['dir']     = $dir;
     $all['pic']     = $pic;
-    $all['pic_css'] = $pic_css;
-    $all['pic_js']  = $pic_js;
+    $all['avatar_url'] = $avatar_url;
     $all['fun']     = $fun;
 
     if ('1' == $xoopsModuleConfig['show_like']) {
@@ -295,7 +290,7 @@ function list_tad_discuss($DefBoardID = null)
     $xoopsTpl->assign('main_data', $main_data);
     $xoopsTpl->assign('DefBoardID', $DefBoardID);
 
-    $post_tool = ($post and !empty($DefBoardID)) ? "<a href='{$_SERVER['PHP_SELF']}?op=tad_discuss_form&BoardID=$DefBoardID' class='btn btn-default btn-secondary'><img src='images/edit.png' align='absmiddle' hspace=4 alt='" . _MD_TADDISCUS_ADD_DISCUSS . "'>" . _MD_TADDISCUS_ADD_DISCUSS . '</a>' : '';
+    $post_tool = ($post and !empty($DefBoardID)) ? "<a href='{$_SERVER['PHP_SELF']}?op=tad_discuss_form&BoardID=$DefBoardID' class='btn btn-default btn-secondary'><img src='images/edit.png' class='me-1 align-middle' alt='' aria-hidden='true'>" . _MD_TADDISCUS_ADD_DISCUSS . '</a>' : '';
 
     $FooTable   = new FooTable();
     $FooTableJS = $FooTable->render();
@@ -326,7 +321,8 @@ function get_board_title($DefBoardID = '')
     $pic  = empty($pic) ? XOOPS_URL . '/modules/tad_discuss/images/board.png' : $pic;
     // 看板標題存的是原始值；BoardDesc 是編輯器的 HTML，不跳脫
     $Board['BoardTitle'] = htmlspecialchars((string) $Board['BoardTitle'], ENT_QUOTES, 'UTF-8');
-    $main = "<div style='width:90px;height:60px;background: transparent url($pic) no-repeat center top;-moz-border-radius: 5px;-khtml-border-radius: 5px;-webkit-border-radius: 5px;border-radius: 5px;position:relative;float:left;margin:0px 10px 6px 0px;' alt='{$Board['BoardTitle']}' title='{$Board['BoardTitle']}'></div>{$Board['BoardTitle']}<div style='font-size: 80%;color:gray;font-weight:normal;cursor:pointer;' onClick=\"location.href='discuss.php?BoardID={$DefBoardID}'\">{$Board['BoardDesc']}</div><div style='clear:both'></div>";
+    // 圖為裝飾（旁有看板名稱），說明文字不再綁 onClick，改由看板名稱連結進入
+    $main = "<img src='{$pic}' alt='' class='img-fluid rounded' style='max-width:90px;float:left;margin:0px 10px 6px 0px;'><h3><a href='discuss.php?BoardID={$DefBoardID}'>{$Board['BoardTitle']}</a></h3><div class='small' style='color:#595959;'>{$Board['BoardDesc']}</div><div style='clear:both'></div>";
 
     return $main;
 }
@@ -506,9 +502,10 @@ function insert_tad_discuss($nl2br = false)
     global $xoopsDB, $xoopsUser, $TadUpFiles;
 
     $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-    if (strpos($referer, XOOPS_URL . '/modules/tad_discuss/discuss.php') === false and strpos($referer, XOOPS_URL . '/modules/tad_discuss/post.php?BoardID=') === false) {
+    if (strpos($referer, XOOPS_URL . '/modules/tad_discuss/discuss.php') === false and strpos($referer, XOOPS_URL . '/modules/tad_discuss/post.php') === false) {
+        // cbox 的「回覆」開的是 post.php?DiscussID=…&ReDiscussID=…，原本只認 post.php?BoardID= 開頭，回覆一律被擋
         //如果不是從討論區進來的，則不檢查
-        redirect_header($_SERVER['PHP_SELF'], 3, htmlspecialchars($referer, ENT_QUOTES, 'UTF-8') . " 為不合法來源，請從討論區進來");
+        redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADDISCUS_ILLEGAL_REFERER, htmlspecialchars($referer, ENT_QUOTES, 'UTF-8')));
         return;
         // header('location:' . XOOPS_URL . '/modules/tad_discuss/index.php');
         // exit;

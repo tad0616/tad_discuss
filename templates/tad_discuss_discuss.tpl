@@ -21,11 +21,11 @@
         });
     }
   </script>
-  <span class="badge badge-info"><a href="discuss.php?BoardID=<{$BoardID|default:''}>" style="color:white;"><{$BoardTitle|default:''|escape:'html'}></a></span>
+  <a href="discuss.php?BoardID=<{$BoardID|default:''}>" class="badge bg-primary text-white text-decoration-none mb-2"><{$BoardTitle|default:''|escape:'html'}></a>
   <{if $DiscussTitle|default:false}>
-    <h2><{$DiscussTitle|default:''}></h2>
+    <h3><{$DiscussTitle|default:''}></h3>
   <{else}>
-    <h2 class="sr-only visually-hidden">No Discuss Title</h2>
+    <h3 class="sr-only visually-hidden"><{$smarty.const._MD_TADDISCUS_NO_TITLE}></h3>
   <{/if}>
   <{foreach from=$discuss_data item=discuss}>
     <{if $display_mode=="top" || $display_mode=="bottom"}>
@@ -63,20 +63,22 @@
 
 <{elseif $main_data}>
   <{if $ShowBoardTitle|default:false}>
-    <h2><{$ShowBoardTitle|default:''}></h2>
+    <div class="mb-3"><{$ShowBoardTitle|default:''}></div>
   <{else}>
-    <h2 class="sr-only visually-hidden">No Discuss Title</h2>
+    <h3 class="sr-only visually-hidden"><{$smarty.const._MD_TADDISCUS_NO_TITLE}></h3>
   <{/if}>
 
 	<{$FooTableJS|default:''}>
-	<div class="well card card-body bg-light m-1" style="background-color:white;">
+	<div class="card card-body bg-white m-1">
+	<div class="table-responsive" tabindex="0" aria-label="<{$smarty.const._MD_TADDISCUS_DISCUSS_LIST}>">
   	<table class="table table-striped table-hover">
+  	<caption class="visually-hidden" style="caption-side: top;"><{$smarty.const._MD_TADDISCUS_DISCUSS_LIST}></caption>
   	<thead>
   	<tr>
-  		<th id="discuss_BoardTitle" data-class="expand"><{$smarty.const._MD_TADDISCUS_DISCUSSTITLE}></th>
-  		<th id="discuss_BoardImg" data-hide="phone"><{$smarty.const._MD_TADDISCUS_DISCUSSRE}></th>
-  		<th id="discuss_uid_name" data-hide="phone"><{$smarty.const._MD_TADDISCUS_UID}></th>
-  		<th id="discuss_renum" data-hide="phone"><{$smarty.const._MD_TADDISCUS_LAST_RE}></th>
+  		<th scope="col" id="discuss_BoardTitle" data-class="expand"><{$smarty.const._MD_TADDISCUS_DISCUSSTITLE}></th>
+  		<th scope="col" id="discuss_BoardImg" data-hide="phone"><{$smarty.const._MD_TADDISCUS_DISCUSSRE}></th>
+  		<th scope="col" id="discuss_uid_name" data-hide="phone"><{$smarty.const._MD_TADDISCUS_UID}></th>
+  		<th scope="col" id="discuss_renum" data-hide="phone"><{$smarty.const._MD_TADDISCUS_LAST_RE}></th>
   	</tr>
   	</thead>
 
@@ -86,35 +88,40 @@
       <{foreach item=discuss from=$main_data}>
         <tr>
       		<td headers="discuss_BoardTitle">
-            <img src="images/<{if $discuss.onlyTo|default:false}>lock.png<{else}>greenpoint.gif<{/if}>" alt="<{$discuss.DiscussTitle|strip_tags}>" title="<{$discuss.DiscussTitle|strip_tags}>" align="absmiddle" style="margin-right:3px;"><a href="discuss.php?DiscussID=<{$discuss.DiscussID}>&BoardID=<{$discuss.BoardID}>" style="color:<{if $discuss.onlyTo|default:false}>maroon<{else}>#505050<{/if}>"><{$discuss.DiscussTitle}></a>
+            <{if $discuss.onlyTo|default:false}>
+              <img src="images/lock.png" alt="<{$smarty.const._MD_TADDISCUS_ONLY_ROOT}>" class="img-fluid me-1">
+            <{else}>
+              <img src="images/greenpoint.gif" alt="" aria-hidden="true" class="img-fluid me-1">
+            <{/if}><a href="discuss.php?DiscussID=<{$discuss.DiscussID}>&BoardID=<{$discuss.BoardID}>" style="color:<{if $discuss.onlyTo|default:false}>#800000<{else}>#333333<{/if}>"><{$discuss.DiscussTitle}></a>
           </td>
       		<td headers="discuss_BoardImg" class="text-center"><{$discuss.renum}></td>
-      		<td headers="discuss_uid_name"><div style="font-size: 62.5%;"><{$discuss.DiscussDate}></div><div><{$discuss.uid_name}></div></td>
-      		<td headers="discuss_renum"><div style="font-size: 62.5%;"><{$discuss.LastTime}></div><div><{$discuss.last_uid_name}></div></td>
+      		<td headers="discuss_uid_name"><div class="small" style="color:#595959;"><{$discuss.DiscussDate}></div><div><{$discuss.uid_name}></div></td>
+      		<td headers="discuss_renum"><div class="small" style="color:#595959;"><{$discuss.LastTime}></div><div><{$discuss.last_uid_name}></div></td>
     		</tr>
       <{/foreach}>
     <{else}>
       <tr>
-        <td headers="discuss_BoardTitle" colspan=4 class="text-center">
+        <td headers="discuss_BoardTitle" colspan="4" class="text-center">
           <{if $post|default:false}>
-            <img src="images/add.png" align="absmiddle" hspace=4 alt="<{$smarty.const._MD_TADDISCUS_ADD_DISCUSS}>">
+            <img src="images/add.png" alt="" aria-hidden="true" class="img-fluid me-1">
             <a href="discuss.php?op=tad_discuss_form&BoardID=<{$DefBoardID|default:''}>"><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></a>
           <{/if}>
         </td>
       </tr>
     <{/if}>
   	<tr>
-    	<td colspan=5>
+    	<td colspan="4">
     	<{$post_tool|default:''}>
       </td>
     </tr>
   	</tbody>
   	</table>
 	</div>
+	</div>
   <{$bar|default:''}>
 <{else}>
-  <h2><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></h2>
-  <div class="jumbotron bg-light p-5 rounded-lg m-3">
+  <h3><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></h3>
+  <div class="bg-light p-5 rounded-3 m-3">
     <{if $tad_discuss_adm|default:false}>
       <a href="discuss.php?op=tad_discuss_form&BoardID=<{$DefBoardID|default:0}>"><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></a>
     <{else}>

@@ -94,9 +94,9 @@ function tad_discuss_new_edit($options)
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_SHOW_DISCUSS_AMOUNT . "</lable>
+            <label class='my-label' for='tad_discuss_new_opt0'>" . _MB_TADDISCUS_SHOW_DISCUSS_AMOUNT . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
+                <input type='text' class='my-input' name='options[0]' id='tad_discuss_new_opt0' value='{$options[0]}' size=6>
             </div>
         </li>
     </ol>";

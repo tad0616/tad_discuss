@@ -71,7 +71,9 @@ function list_tad_discuss_cbox($DefBoardID = '')
     //取得目前使用者的群組編號
     $groups = $xoopsUser ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS];
     $gpermHandler = xoops_getHandler('groupperm');
-    if (!$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
+    // 沒指定看板時列出所有可讀看板；不可用 checkRight(…, 0)：itemid 為 0 時核心不比對項目，任一看板可讀就會放行
+    $BoardIDs = empty($DefBoardID) ? Tools::readableBoardIDs() : [];
+    if (empty($DefBoardID) ? empty($BoardIDs) : !$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
         header('location:index.php');
         exit;
     }
@@ -149,7 +151,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
     ";
     $i = 2;
 
-    $andBoardID = (empty($DefBoardID)) ? '' : "AND a.`BoardID`=?";
+    $andBoardID = (empty($DefBoardID)) ? 'AND a.`BoardID` IN (' . implode(',', $BoardIDs) . ')' : "AND a.`BoardID`=?";
 
     $sql = 'SELECT a.*, b.* FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('tad_discuss_board') . '` AS b ON a.`BoardID` = b.`BoardID` WHERE a.`ReDiscussID` = 0 AND b.`BoardEnable` = ? ' . $andBoardID . ' ORDER BY a.`LastTime` DESC LIMIT 0,10';
     $params = (empty($DefBoardID)) ? ['1'] : ['1', $DefBoardID];

@@ -511,11 +511,8 @@ function update_tad_discuss($DiscussID = '')
     $BoardID = (!empty($ReDiscussID) || !$tad_discuss_adm) ? (int) $Old['BoardID'] : (int) ($_POST['BoardID'] ?? 0);
 
     $onlyTo    = '';
+    // 悄悄話主題底下的回覆可自行選擇是否私密；整串的可見性由父主題把關
     $only_root = (string) ($_POST['only_root'] ?? '');
-    // 悄悄話主題底下的回覆一律私密
-    if (!empty($ReDiscussID) && !empty($Discuss['onlyTo'])) {
-        $only_root = '1';
-    }
     if ('1' === $only_root and !empty($ReDiscussID)) {
         $onlyTo = $Discuss['uid'];
     } elseif ('1' === $only_root) {

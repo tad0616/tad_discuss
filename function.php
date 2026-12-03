@@ -562,11 +562,8 @@ function insert_tad_discuss($nl2br = false)
     }
 
     $onlyTo = '';
+    // 悄悄話主題底下的回覆可自行選擇是否私密；整串的可見性由父主題把關（Tools::canReadDiscuss、show_one_tad_discuss、cbox）
     $only_root = (string) ($_POST['only_root'] ?? '');
-    // 悄悄話主題底下的回覆一律私密，不論表單有沒有勾選
-    if (!empty($ReDiscussID) && !empty($Discuss['onlyTo'])) {
-        $only_root = '1';
-    }
     if ('1' === $only_root and !empty($ReDiscussID)) {
         $onlyTo = $Discuss['uid'];
     } elseif ('1' === $only_root) {

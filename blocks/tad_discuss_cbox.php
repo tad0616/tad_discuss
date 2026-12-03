@@ -1,9 +1,13 @@
 <?php
 use XoopsModules\Tadtools\MColorPicker;
 use XoopsModules\Tadtools\Utility;
+use XoopsModules\Tad_discuss\Tools;
 
 if (!class_exists('XoopsModules\Tadtools\Utility')) {
     require XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
+}
+if (!class_exists('XoopsModules\Tad_discuss\Tools')) {
+    require XOOPS_ROOT_PATH . '/modules/tad_discuss/preloads/autoloader.php';
 }
 
 //區塊主函式 (會產生一個即時留言簿區塊)
@@ -47,8 +51,10 @@ function tad_discuss_cbox($options)
         }
     }
 
+    // 沒指定看板時只列可讀看板；checkRight(…, 0) 在核心不比對項目，任一看板可讀就會放行
+    $BoardIDs = Tools::readableBoardIDs();
     $gpermHandler = xoops_getHandler('groupperm');
-    if (!$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
+    if (empty($DefBoardID) ? empty($BoardIDs) : !$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
         return;
     }
 
@@ -66,6 +72,9 @@ function tad_discuss_cbox($options)
                 $$k = $v;
             }
 
+            if (!in_array((int) $BoardID, $BoardIDs, true)) {
+                continue;
+            }
             $selected = ($DefBoardID == $BoardID) ? 'selected' : '';
             $BoardTitle = htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8');
             $form .= "

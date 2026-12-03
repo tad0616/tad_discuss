@@ -16,6 +16,7 @@ $topic_id = Request::getInt('topic_id');
 switch ($op) {
 
     case 'copyBoard':
+        tad_discuss_post_check();
         copyBoard($BoardID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
@@ -25,21 +26,25 @@ switch ($op) {
         break;
 
     case 'delXforum':
+        tad_discuss_post_check();
         delXforum($topic_id);
         header("location: {$_SERVER['PHP_SELF']}?op=listBoard&BoardID=$BoardID");
         exit;
 
     case 'copyDiscuss':
+        tad_discuss_post_check();
         copyDiscuss($BoardID, $_POST['mode']);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     case 'powerSet':
+        tad_discuss_post_check();
         powerSet($BoardID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     case 'batch_del':
+        tad_discuss_post_check();
         batch_del($_POST['batch_del']);
         header("location: {$_SERVER['PHP_SELF']}?op=listBoard&BoardID=$BoardID");
         exit;
@@ -60,6 +65,7 @@ require_once __DIR__ . '/footer.php';
 //列出所有tad_discuss_board資料
 function list_xforum()
 {
+    global $post_token;
     global $xoopsDB, $xoopsModule, $xoopsTpl;
 
     //取得某模組編號
@@ -106,7 +112,9 @@ function list_xforum()
         preg_match_all('/"([0-9]+)"/', $forum_moderator, $cols);
         $moderator = implode(',', $cols[1]);
 
-        $tool = chkcopy($forum_id) ? "<a href='{$_SERVER['PHP_SELF']}?op=listBoard&BoardID={$forum_id}'>" . sprintf(_MA_TADDISCUS_IMPORT, $forum_name) . '</a>' : "<a href='{$_SERVER['PHP_SELF']}?op=copyBoard&BoardID={$forum_id}'>" . sprintf(_MA_TADDISCUS_CREATE, $forum_name) . '</a>';
+        // 舊論壇的看板名稱是使用者資料，拼進連結前先跳脫
+        $forum_name_html = htmlspecialchars((string) $forum_name, ENT_QUOTES, 'UTF-8');
+        $tool = chkcopy($forum_id) ? "<a href='{$_SERVER['PHP_SELF']}?op=listBoard&BoardID={$forum_id}'>" . sprintf(_MA_TADDISCUS_IMPORT, $forum_name_html) . '</a>' : "<a href='{$_SERVER['PHP_SELF']}?op=copyBoard&BoardID={$forum_id}' data-post-token='{$post_token}'>" . sprintf(_MA_TADDISCUS_CREATE, $forum_name_html) . '</a>';
 
         $discuss_num = get_board_num($forum_id);
         $discuss_num2 = get_board_num($forum_id, false);
@@ -116,7 +124,7 @@ function list_xforum()
         $forum_post = implode(',', $power[$forum_id]['forum_post']);
         $forum_read = implode(',', $forum_read);
 
-        $power_status = count($now_power[$forum_id]['forum_read']) > 0 ? _MA_TADDISCUS_POWER_OK : "<a href='{$_SERVER['PHP_SELF']}?op=powerSet&BoardID={$forum_id}&read={$forum_read}&post={$forum_post}'>" . _MA_TADDISCUS_POWER_STATUS . '</a>';
+        $power_status = count($now_power[$forum_id]['forum_read']) > 0 ? _MA_TADDISCUS_POWER_OK : "<a href='{$_SERVER['PHP_SELF']}?op=powerSet&BoardID={$forum_id}&read={$forum_read}&post={$forum_post}' data-post-token='{$post_token}'>" . _MA_TADDISCUS_POWER_STATUS . '</a>';
 
         $all_content[$i]['forum_id'] = $forum_id;
         $all_content[$i]['forum_name'] = $forum_name;
@@ -288,7 +296,7 @@ function copyDiscuss($BoardID = '', $mode = '')
         //底下文章
         //`post_id`, `pid`, `topic_id`, `forum_id`, `post_time`, `uid`, `poster_name`, `poster_ip`, `subject`, `dohtml`, `dosmiley`, `doxcode`, `dobr`, `doimage`, `icon`, `attachsig`, `approved`, `post_karma`, `attachment`, `require_reply`, `tags`
         $sql2 = 'SELECT a.`post_id`, a.`uid`, a.`subject`, a.`post_time`, a.`poster_ip`, b.`post_text` FROM `' . $xoopsDB->prefix('xf_posts') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('xf_posts_text') . '` AS b ON a.`post_id` = b.`post_id` WHERE a.`topic_id` = ? AND a.`pid` != 0 ORDER BY a.`post_id`';
-        $result2 = Utility::query($sql2, 'i', [$topic_id]) || die($sql2);
+        $result2 = Utility::query($sql2, 'i', [$topic_id]) or die($sql2);
 
         while (false !== ($all2 = $xoopsDB->fetchArray($result2))) {
             foreach ($all2 as $k => $v) {
@@ -312,7 +320,7 @@ function getLastTime($post_id)
 {
     global $xoopsDB;
     $sql2 = 'SELECT `post_time` FROM `' . $xoopsDB->prefix('xf_posts') . '` WHERE `post_id` = ?';
-    $result2 = Utility::query($sql2, 'i', [$post_id]) || die($sql2);
+    $result2 = Utility::query($sql2, 'i', [$post_id]) or die($sql2);
 
     list($post_time) = $xoopsDB->fetchRow($result2);
     $post_time = date('Y-m-d H:i:s', $post_time);
@@ -324,13 +332,13 @@ function powerSet($BoardID = '')
 {
     global $xoopsDB, $xoopsModule;
     $mid = $xoopsModule->mid();
-    $read = explode(',', $_GET['read']);
+    $read = explode(',', Request::getString('read'));
     foreach ($read as $gperm_groupid) {
         $sql = 'REPLACE INTO `' . $xoopsDB->prefix('group_permission') . '` (`gperm_groupid`, `gperm_itemid`, `gperm_modid`, `gperm_name`) VALUES (?, ?, ?, ?)';
         Utility::query($sql, 'iiis', [$gperm_groupid, $BoardID, $mid, 'forum_read']) or Utility::web_error($sql, __FILE__, __LINE__);
     }
 
-    $post = explode(',', $_GET['post']);
+    $post = explode(',', Request::getString('post'));
     foreach ($post as $gperm_groupid) {
         $sql = 'REPLACE INTO `' . $xoopsDB->prefix('group_permission') . '` (`gperm_groupid`, `gperm_itemid`, `gperm_modid`, `gperm_name`) VALUES (?,?,?,?)';
         Utility::query($sql, 'iiis', [$gperm_groupid, $BoardID, $mid, 'forum_post']) or Utility::web_error($sql, __FILE__, __LINE__);

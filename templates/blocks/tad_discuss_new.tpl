@@ -13,7 +13,7 @@
 
   <{foreach item=discuss from=$block.discuss}>
     <tr class="<{$discuss.class}>">
-      <td headers="board_title"><a href="<{$xoops_url}>/modules/tad_discuss/discuss.php?BoardID=<{$discuss.BoardID}>"><{$discuss.ShowBoardTitle}></a></td>
+      <td headers="board_title"><a href="<{$xoops_url}>/modules/tad_discuss/discuss.php?BoardID=<{$discuss.BoardID}>"><{$discuss.ShowBoardTitle|escape:'html'}></a></td>
       <td headers="discuss_title">
         <img src="<{$xoops_url}>/modules/tad_discuss/images/<{if $discuss.isPublic|default:false}>greenpoint.gif<{else}>lock.png<{/if}>" alt="<{$discuss.DiscussTitle}>" title="<{$discuss.DiscussTitle}>" align="absmiddle" style="margin-right:3px;"><a href="<{$xoops_url}>/modules/tad_discuss/discuss.php?DiscussID=<{$discuss.DiscussID}>&BoardID=<{$discuss.BoardID}>" style="color:#505050"><{$discuss.showDiscussTitle}></a>
       </td>

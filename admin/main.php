@@ -20,20 +20,16 @@ $files_sn = Request::getInt('files_sn');
 
 switch ($op) {
 
-    //替換資料
-    case 'replace_tad_discuss_board':
-        replace_tad_discuss_board();
-        header("location: {$_SERVER['PHP_SELF']}");
-        exit;
-
     //新增資料
     case 'insert_tad_discuss_board':
+        tad_discuss_post_check();
         $BoardID = insert_tad_discuss_board($_POST['BoardTitle']);
         header("location: {$_SERVER['PHP_SELF']}?BoardID=$BoardID");
         exit;
 
     //更新資料
     case 'update_tad_discuss_board':
+        tad_discuss_post_check();
         update_tad_discuss_board($BoardID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
@@ -45,17 +41,20 @@ switch ($op) {
 
     //刪除資料
     case 'delete_tad_discuss_board':
+        tad_discuss_post_check();
         delete_tad_discuss_board($BoardID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     case 'moveToBoardID':
+        tad_discuss_post_check();
         moveToBoardID($BoardID, $NewBoardID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     case 'changeBoardStatus':
-        changeBoardStatus($BoardID, $_GET['act']);
+        tad_discuss_post_check();
+        changeBoardStatus($BoardID, Request::getInt('act'));
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
@@ -129,7 +128,7 @@ function tad_discuss_board_form($BoardID = '')
         $select->setExtra("class='span12'");
         $user_menu = $select->render();
     } else {
-        $user_menu = "<textarea name='BoardManager' style='width:100%;'>$BoardManager</textarea>
+        $user_menu = "<textarea name='BoardManager' style='width:100%;'>" . htmlspecialchars((string) $BoardManager, ENT_QUOTES, 'UTF-8') . "</textarea>
     <div>user uid, ex:\"1,27,103\"</div>";
     }
 
@@ -171,6 +170,7 @@ function tad_discuss_board_form($BoardID = '')
     $xoopsTpl->assign('enable_post_group', $enable_post_group);
     $xoopsTpl->assign('upform', $upform);
     $xoopsTpl->assign('user_menu', $user_menu);
+    $xoopsTpl->assign('BoardEnable', $BoardEnable); // 樣板以此決定單選鈕，未 assign 時編輯停用看板會被改回啟用
     $xoopsTpl->assign('BoardEnable1', Utility::chk($BoardEnable, '1'));
     $xoopsTpl->assign('BoardEnable0', Utility::chk($BoardEnable, '0'));
     $xoopsTpl->assign('next_op', $op);
@@ -288,7 +288,8 @@ function list_tad_discuss_board($ofBoardID = 0, $mode = 'tpl')
 
     $xoopsTpl->assign('all_content', $all_content);
     $SweetAlert = new SweetAlert2();
-    $SweetAlert->render("delete_tad_discuss_board_func", "main.php?op=delete_tad_discuss_board&BoardID=", 'BoardID');
+    $SweetAlert->setVar('method', 'post');
+    $SweetAlert->render("delete_tad_discuss_board_func", "main.php?op=delete_tad_discuss_board&XOOPS_TOKEN_REQUEST={$GLOBALS['post_token']}&BoardID=", 'BoardID');
 
 }
 
@@ -305,7 +306,7 @@ function get_tad_discuss_board_menu_options($default_BoardID = '0')
             continue;
         }
 
-        $option .= "<option value=$BoardID>{$BoardTitle}</option>";
+        $option .= "<option value=$BoardID>" . htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8') . '</option>';
     }
 
     return $option;

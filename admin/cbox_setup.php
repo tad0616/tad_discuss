@@ -19,20 +19,16 @@ $setupID = Request::getInt('setupID');
 
 switch ($op) {
 
-    //替換資料
-    case 'replace_tad_discuss_cbox_setup':
-        replace_tad_discuss_cbox_setup();
-        header("location: {$_SERVER['PHP_SELF']}");
-        exit;
-
     //新增資料
     case 'insert_tad_discuss_cbox_setup':
+        tad_discuss_post_check();
         insert_tad_discuss_cbox_setup($_POST['setupName'], $_POST['setupRule'], $_POST['newBorard'], $_POST['BoardID']);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     //更新資料
     case 'update_tad_discuss_cbox_setup':
+        tad_discuss_post_check();
         update_tad_discuss_cbox_setup($setupID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
@@ -45,6 +41,7 @@ switch ($op) {
 
     //刪除資料
     case 'delete_tad_discuss_cbox_setup':
+        tad_discuss_post_check();
         delete_tad_discuss_cbox_setup($setupID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
@@ -155,7 +152,7 @@ function list_tad_discuss_cbox_setup()
         $Board = Tools::get_tad_discuss_board($BoardID);
 
         $all_content[$i]['setupID'] = $setupID;
-        $all_content[$i]['setupName'] = "<a href='{$_SERVER['PHP_SELF']}?setupID={$setupID}'>{$setupName}</a>";
+        $all_content[$i]['setupName'] = "<a href='{$_SERVER['PHP_SELF']}?setupID={$setupID}'>" . htmlspecialchars((string) $setupName, ENT_QUOTES, 'UTF-8') . '</a>';
         $all_content[$i]['setupRule'] = $setupRule;
         $all_content[$i]['BoardID'] = $BoardID;
         $all_content[$i]['BoardTitle'] = $Board['BoardTitle'];
@@ -168,7 +165,8 @@ function list_tad_discuss_cbox_setup()
     $xoopsTpl->assign('all_content', $all_content);
 
     $SweetAlert = new SweetAlert2();
-    $SweetAlert->render("delete_tad_discuss_cbox_setup_func", "cbox_setup.php?op=delete_tad_discuss_cbox_setup&setupID=", 'setupID');
+    $SweetAlert->setVar('method', 'post');
+    $SweetAlert->render("delete_tad_discuss_cbox_setup_func", "cbox_setup.php?op=delete_tad_discuss_cbox_setup&XOOPS_TOKEN_REQUEST={$GLOBALS['post_token']}&setupID=", 'setupID');
 }
 
 //以流水號取得某筆tad_discuss_cbox_setup資料

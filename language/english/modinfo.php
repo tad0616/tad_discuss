@@ -59,3 +59,12 @@ define('_MI_TADDISCUS_HELP_OVERVIEW', 'Overview');
 
 define('_MI_TADDISCUS_BAD_GROUP', 'Select the group for blocking');
 define('_MI_TADDISCUS_BAD_GROUP_DESC', 'You can create a group without any permission to block spammers');
+
+define('_MI_TADDISCUS_DISPLAY_NUMBER', 'Number of posts shown on the forum home page');
+define('_MI_TADDISCUS_DISPLAY_NUMBER_DESC', 'How many posts to list under each forum on the forum home page?');
+define('_MI_TADDISCUS_SHOW_SIG', 'Use signatures?');
+define('_MI_TADDISCUS_SHOW_SIG_DESC', 'Signatures are edited in each user account');
+define('_MI_TADDISCUS_SIG_STYLE', 'Signature style');
+define('_MI_TADDISCUS_SIG_STYLE_DESC', 'Adjust the signature appearance with CSS');
+define('_MI_TADDISCUS_SHOW_LIKE', 'Show like buttons');
+define('_MI_TADDISCUS_SHOW_LIKE_DESC', 'Show the like tools on each post');

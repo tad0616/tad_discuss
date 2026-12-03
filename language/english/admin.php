@@ -46,3 +46,6 @@ define('_MA_TADDISCUS_SETUPRULE', 'Web site feature value');
 define('_MA_TADDISCUS_TO_BOARDID', 'Will automatically jump to:');
 define('_MA_TADDISCUS_RULE_SETUP', 'Instant Chatbox "Auto Jump Forum" setup');
 define('_MA_TADDISCUS_NEW_SPAM_KEYWORD', "Enter new keywords, separated by ','");
+
+define('_MA_TADDISCUS_CBOX_EXIST', 'Existing <a href="../discuss.php?BoardID=%s">Instant ChatBox</a> content was found, no need to import again');
+define('_MA_TADDISCUS_CBOX_FORCE_UPDATE', '<p style="text-align:center;"><a href="copycbox.php?op=forceUpdate&BoardID=%s" data-post-token="%s" class="btn btn-primary">Re-import the Instant ChatBox</a></p>');

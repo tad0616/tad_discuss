@@ -34,7 +34,12 @@ function tad_discuss_cbox($options)
             foreach ($patten_arr as $patten) {
                 $patten_arr = explode('?', $patten);
 
-                if (mb_strpos($url, $patten_arr[0]) and (preg_match("/{$patten_arr[1]}&/", $url) or preg_match("/{$patten_arr[1]}$/", $url))) {
+                // 規則是管理員輸入的字串，當正規式用前要跳脫；沒有 ? 的規則沒有參數可比對
+                if (!isset($patten_arr[1])) {
+                    continue;
+                }
+                $param = preg_quote($patten_arr[1], '/');
+                if (mb_strpos($url, $patten_arr[0]) and (preg_match("/{$param}&/", $url) or preg_match("/{$param}$/", $url))) {
                     $block['BoardID'] = $DefBoardID = $toBoardID;
                     break 2;
                 }
@@ -62,6 +67,7 @@ function tad_discuss_cbox($options)
             }
 
             $selected = ($DefBoardID == $BoardID) ? 'selected' : '';
+            $BoardTitle = htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8');
             $form .= "
             <option value='{$BoardID}' $selected>{$BoardTitle}</option>
             ";
@@ -73,20 +79,22 @@ function tad_discuss_cbox($options)
         $result = Utility::query($sql, 'i', [$DefBoardID]) or Utility::web_error($sql, __FILE__, __LINE__);
 
         list($BoardID, $BoardTitle) = $xoopsDB->fetchRow($result);
+        $BoardTitle = htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8');
         $form .= "
             <h3><a href='" . XOOPS_URL . "/modules/tad_discuss/discuss.php?BoardID={$BoardID}'>{$BoardTitle}</a></h3>
             ";
     }
 
     $block['SelectBoard'] = $form;
-    $block['height'] = $options[1];
+    $block['height'] = (int) $options[1];
     $block['border_color'] = urlencode($options[2]);
     $block['bg_color'] = urlencode($options[3]);
     $block['font_color'] = urlencode($options[4]);
 
     $setupRule = str_replace(XOOPS_URL, '', 'http://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI']);
     $setupRule = str_replace('/modules/', '', $setupRule);
-    $block['setupRule'] = $setupRule;
+    // 來自網址，放進 iframe src 前先編碼，避免跳出屬性
+    $block['setupRule'] = urlencode($setupRule);
 
     return $block;
 }
@@ -109,6 +117,7 @@ function tad_discuss_cbox_edit($options)
         }
 
         $selected = ($options[0] == $BoardID) ? 'selected' : '';
+        $BoardTitle = htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8');
         $opt .= "
         <option value='{$BoardID}' $selected>{$BoardTitle}</option>
         ";

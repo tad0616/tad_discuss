@@ -10,19 +10,18 @@
 <{elseif $op=="show_one_tad_discuss"}>
 
   <script>
+    // 重複表態由 like.php 以 session 擋下並回傳提示，前端不再用 cookie（jquery.cookie 不相容 jQuery 4）
     function like(op,DiscussID){
-        if($.cookie('like'+DiscussID)){
-            alert('<{$smarty.const._MD_TADDISCUS_HAD_LIKE}>');
-        }else{
-        $.post('like.php',  {op: op , DiscussID: DiscussID} , function(data) {
-            $('#'+op+DiscussID).html(data);
+        $.post('like.php',  {op: op , DiscussID: DiscussID, XOOPS_TOKEN_REQUEST: '<{$post_token|default:''}>'} , function(data) {
+            if (/^\d+$/.test(data)) {
+                $('#'+op+DiscussID).html(data);
+            } else if (data) {
+                Swal.fire({text: data});
+            }
         });
-
-        $.cookie('like'+DiscussID , true , { expires: 7 });
-        }
     }
   </script>
-  <span class="badge badge-info"><a href="discuss.php?BoardID=<{$BoardID|default:''}>" style="color:white;"><{$BoardTitle|default:''}></a></span>
+  <span class="badge badge-info"><a href="discuss.php?BoardID=<{$BoardID|default:''}>" style="color:white;"><{$BoardTitle|default:''|escape:'html'}></a></span>
   <{if $DiscussTitle|default:false}>
     <h2><{$DiscussTitle|default:''}></h2>
   <{else}>
@@ -87,7 +86,7 @@
       <{foreach item=discuss from=$main_data}>
         <tr>
       		<td headers="discuss_BoardTitle">
-            <img src="images/<{if $discuss.onlyTo|default:false}>lock.png<{else}>greenpoint.gif<{/if}>" alt="<{$discuss.DiscussTitle}>" title="<{$discuss.DiscussTitle}>" align="absmiddle" style="margin-right:3px;"><a href="discuss.php?DiscussID=<{$discuss.DiscussID}>&BoardID=<{$discuss.BoardID}>" style="color:<{if $discuss.onlyTo|default:false}>maroon<{else}>#505050<{/if}>"><{$discuss.DiscussTitle}></a>
+            <img src="images/<{if $discuss.onlyTo|default:false}>lock.png<{else}>greenpoint.gif<{/if}>" alt="<{$discuss.DiscussTitle|strip_tags}>" title="<{$discuss.DiscussTitle|strip_tags}>" align="absmiddle" style="margin-right:3px;"><a href="discuss.php?DiscussID=<{$discuss.DiscussID}>&BoardID=<{$discuss.BoardID}>" style="color:<{if $discuss.onlyTo|default:false}>maroon<{else}>#505050<{/if}>"><{$discuss.DiscussTitle}></a>
           </td>
       		<td headers="discuss_BoardImg" class="text-center"><{$discuss.renum}></td>
       		<td headers="discuss_uid_name"><div style="font-size: 62.5%;"><{$discuss.DiscussDate}></div><div><{$discuss.uid_name}></div></td>
@@ -116,8 +115,8 @@
 <{else}>
   <h2><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></h2>
   <div class="jumbotron bg-light p-5 rounded-lg m-3">
-    <{if $smarty.session.tad_discuss_adm|default:false}>
-      <a href="discuss.php?op=tad_discuss_form&BoardID=<{$smarty.get.BoardID|intval}>"><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></a>
+    <{if $tad_discuss_adm|default:false}>
+      <a href="discuss.php?op=tad_discuss_form&BoardID=<{$DefBoardID|default:0}>"><{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}></a>
     <{else}>
       <{$smarty.const._MD_TADDISCUS_DISCUSS_EMPTY}>
     <{/if}>

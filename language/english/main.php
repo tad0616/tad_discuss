@@ -1,6 +1,5 @@
 <?php
 xoops_loadLanguage('main', 'tadtools');
-}
 
 define('_MD_TADDISCUS_SMNAME1', 'Discussion List');
 define('_MD_TADDISCUS_SMNAME2', 'All discussions');

@@ -12,14 +12,14 @@
         </label>
         <div class="col-sm-2">
           <select name="ofBoardID" class="form-control form-select">
-            <option value="0" <{if $of.BoardID==$ofBoardID}>selected<{/if}>></option>
+            <option value="0" <{if !($ofBoardID|default:0)}>selected<{/if}>></option>
             <{foreach from=$ofBoardArr item=of}>
-              <option value="<{$of.BoardID}>" <{if $of.BoardID==$ofBoardID}>selected<{/if}>><{$of.BoardTitle}></option>
+              <option value="<{$of.BoardID}>" <{if $of.BoardID==$ofBoardID}>selected<{/if}>><{$of.BoardTitle|escape:'html'}></option>
             <{/foreach}>
           </select>
         </div>
         <div class="col-sm-6">
-          <input type="text" name="BoardTitle" value="<{$BoardTitle|default:''}>" id="BoardTitle" class="form-control validate[required]" placeholder="<{$smarty.const._MA_TADDISCUS_BOARDTITLE}>" >
+          <input type="text" name="BoardTitle" value="<{$BoardTitle|default:''|escape:'html'}>" id="BoardTitle" class="form-control validate[required]" placeholder="<{$smarty.const._MA_TADDISCUS_BOARDTITLE}>" >
         </div>
 
         <div class="col-sm-3">
@@ -59,7 +59,7 @@
         <div class="col-sm-3"><label><{$smarty.const._MA_TADDISCUS_BOARDMANAGER}></label><{$user_menu|default:''}></div>
         <div class="col-sm-3">
           <input type="hidden" name="BoardID" value="<{$BoardID|default:''}>">
-          <input type="hidden" name="op" value="<{$next_op|default:''}>">
+          <input type="hidden" name="op" value="<{$next_op|default:''}>"><input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$post_token}>">
           <button type="submit" class="btn btn-primary"><i class="fa fa-floppy-disk" aria-hidden="true"></i>  <{$smarty.const._TAD_SAVE}></button>
         </div>
       </div>
@@ -71,7 +71,7 @@
     $(document).ready(function(){
         $("#sort").sortable({ opacity: 0.6, cursor: "move", update: function() {
             var order = $(this).sortable("serialize");
-            $.post("save_sort.php", order, function(theResponse){
+            $.post("save_sort.php", order + "&XOOPS_TOKEN_REQUEST=<{$post_token}>", function(theResponse){
                 $("#save_msg").html(theResponse);
             });
         }
@@ -96,10 +96,10 @@
           <{foreach from=$all_content item=all}>
           <tr id="tr_<{$all.BoardID}>" style="background-color:<{$all.color}>;">
             <td>
-              <img src="<{$all.pic}>" alt="<{$all.BoardTitle}>" title="<{$all.BoardTitle}>" class="img-thumbnail" width="120">
+              <img src="<{$all.pic}>" alt="<{$all.BoardTitle|escape:'html'}>" title="<{$all.BoardTitle|escape:'html'}>" class="img-thumbnail" width="120">
             </td>
             <td>
-              <a href="main.php?BoardID=<{$all.BoardID}>"><{$all.BoardTitle}></a>
+              <a href="main.php?BoardID=<{$all.BoardID}>"><{$all.BoardTitle|escape:'html'}></a>
               <div style="width:300px;font-size: 75%;color:gray;margin:8px 0px"><{$all.BoardDesc}></div>
             </td>
             <td>
@@ -109,9 +109,9 @@
             <td><{$all.BoardManager}></td>
             <td>
               <{if $all.BoardEnable=="1"}>
-                <a href="main.php?op=changeBoardStatus&act=0&BoardID=<{$all.BoardID}>"><img src="../images/yes.gif" alt="<{$smarty.const._YES}>"></a>
+                <a href="main.php?op=changeBoardStatus&act=0&BoardID=<{$all.BoardID}>" data-post-token="<{$post_token}>"><img src="../images/yes.gif" alt="<{$smarty.const._YES}>"></a>
               <{else}>
-                <a href="main.php?op=changeBoardStatus&act=1&BoardID=<{$all.BoardID}>"><img src="../images/no.gif" alt="<{$smarty.const._NO}>"></a>
+                <a href="main.php?op=changeBoardStatus&act=1&BoardID=<{$all.BoardID}>" data-post-token="<{$post_token}>"><img src="../images/no.gif" alt="<{$smarty.const._NO}>"></a>
               <{/if}>
             </td>
             <td>
@@ -125,7 +125,7 @@
                   </div>
                   <div class="col-sm-6">
                     <input type="hidden" name="BoardID" value="<{$all.BoardID}>">
-                    <input type="hidden" name="op" value="moveToBoardID">
+                    <input type="hidden" name="op" value="moveToBoardID"><input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$post_token}>">
                     <button type="submit" class="btn btn-sm btn-xs btn-info"><{$smarty.const._MA_TADDISCUS_MERGE}></button>
 
                     <{if $all.BoardEnable==0}>
@@ -145,10 +145,10 @@
             <{foreach item=sb from=$all.subBoard}>
               <tr id="tr_<{$sb.BoardID}>" style="background-color:<{$sb.color}>;">
                 <td>
-                  <img src="<{$sb.pic}>" alt="<{$sb.BoardTitle}>" title="<{$sb.BoardTitle}>" class="img-thumbnail" width="100" style="margin-left: 20px;">
+                  <img src="<{$sb.pic}>" alt="<{$sb.BoardTitle|escape:'html'}>" title="<{$sb.BoardTitle|escape:'html'}>" class="img-thumbnail" width="100" style="margin-left: 20px;">
                 </td>
                 <td>
-                  <a href="main.php?BoardID=<{$sb.BoardID}>"><{$sb.BoardTitle}></a>
+                  <a href="main.php?BoardID=<{$sb.BoardID}>"><{$sb.BoardTitle|escape:'html'}></a>
                   <div style="width:300px;font-size: 75%;color:gray;margin:8px 0px"><{$sb.BoardDesc}></div>
                 </td>
                 <td>
@@ -158,9 +158,9 @@
                 <td><{$sb.BoardManager}></td>
                 <td>
                   <{if $sb.BoardEnable=="1"}>
-                    <a href="main.php?op=changeBoardStatus&act=0&BoardID=<{$sb.BoardID}>"><img src="../images/yes.gif" alt="<{$smarty.const._YES}>"></a>
+                    <a href="main.php?op=changeBoardStatus&act=0&BoardID=<{$sb.BoardID}>" data-post-token="<{$post_token}>"><img src="../images/yes.gif" alt="<{$smarty.const._YES}>"></a>
                   <{else}>
-                    <a href="main.php?op=changeBoardStatus&act=1&BoardID=<{$sb.BoardID}>"><img src="../images/no.gif" alt="<{$smarty.const._NO}>"></a>
+                    <a href="main.php?op=changeBoardStatus&act=1&BoardID=<{$sb.BoardID}>" data-post-token="<{$post_token}>"><img src="../images/no.gif" alt="<{$smarty.const._NO}>"></a>
                   <{/if}>
                 </td>
                 <td>
@@ -174,7 +174,7 @@
                       </div>
                       <div class="col-sm-6">
                         <input type="hidden" name="BoardID" value="<{$sb.BoardID}>">
-                        <input type="hidden" name="op" value="moveToBoardID">
+                        <input type="hidden" name="op" value="moveToBoardID"><input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$post_token}>">
                         <button type="submit" class="btn btn-sm btn-xs btn-info"><{$smarty.const._MA_TADDISCUS_MERGE}></button>
 
                         <{if $sb.BoardEnable==0}>

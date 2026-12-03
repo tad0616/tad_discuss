@@ -21,14 +21,14 @@
 
                 <{if $discuss.DiscussID|default:false}>
                     <{if $discuss.onlyTo|default:false}>
-                        <{if $smarty.session.tad_discuss_adm or $now_uid==$discuss.uid}>
-                        <a href="discuss.php?op=unlock&BoardID=<{$discuss.BoardID}>&DiscussID=<{$discuss.DiscussID}>&ReDiscussID=<{$ReDiscussID|default:''}>" class="btn btn-danger" title="<{$smarty.const._MD_TADDISCUS_LOCK}>"><img src="images/lock.png" alt="<{$smarty.const._MD_TADDISCUS_LOCK}>"></a>
+                        <{if $tad_discuss_adm|default:false or $now_uid==$discuss.uid}>
+                        <a href="discuss.php?op=unlock&BoardID=<{$discuss.BoardID}>&DiscussID=<{$discuss.DiscussID}>&ReDiscussID=<{$ReDiscussID|default:''}>" data-post-token="<{$post_token}>" class="btn btn-danger" title="<{$smarty.const._MD_TADDISCUS_LOCK}>"><img src="images/lock.png" alt="<{$smarty.const._MD_TADDISCUS_LOCK}>"></a>
                         <{else}>
                         <img src="images/lock.png" alt="<{$smarty.const._MD_TADDISCUS_ONLY_ROOT}>">
                         <{/if}>
                     <{else}>
-                        <{if $smarty.session.tad_discuss_adm or $now_uid==$discuss.uid}>
-                        <a href="discuss.php?op=lock&BoardID=<{$discuss.BoardID}>&DiscussID=<{$discuss.DiscussID}>&ReDiscussID=<{$ReDiscussID|default:''}>" class="btn btn-outline-info btn-sm btn-xs" title="<{$smarty.const._MD_TADDISCUS_UNLOCK}>"><img src="images/unlock.png" alt="<{$smarty.const._MD_TADDISCUS_UNLOCK}>"></a>
+                        <{if $tad_discuss_adm|default:false or $now_uid==$discuss.uid}>
+                        <a href="discuss.php?op=lock&only_root=1&BoardID=<{$discuss.BoardID}>&DiscussID=<{$discuss.DiscussID}>&ReDiscussID=<{$ReDiscussID|default:''}>" data-post-token="<{$post_token}>" class="btn btn-outline-info btn-sm btn-xs" title="<{$smarty.const._MD_TADDISCUS_UNLOCK}>"><img src="images/unlock.png" alt="<{$smarty.const._MD_TADDISCUS_UNLOCK}>"></a>
                         <{/if}>
                     <{/if}>
                 <{/if}>
@@ -39,10 +39,10 @@
                     <{/if}>
 
                 <{if $discuss.like|default:false}>
-                    <a href="javascript:like('unlike',<{$discuss.DiscussID}>)" id="unlike<{$discuss.DiscussID}>" class="btn btn-outline-info btn-sm btn-xs"><span style="color:#FF6600"><{$discuss.Bad}></span> <img src="images/unlike.png" alt="unlike" align="absmiddle"></a>
+                    <a href="javascript:like('unlike',<{$discuss.DiscussID}>)" class="btn btn-outline-info btn-sm btn-xs"><span id="unlike<{$discuss.DiscussID}>" style="color:#FF6600"><{$discuss.Bad}></span> <img src="images/unlike.png" alt="unlike" align="absmiddle"></a>
 
-                    <a href="javascript:like('like',<{$discuss.DiscussID}>)" id="like<{$discuss.DiscussID}>" class="btn btn-outline-info btn-sm btn-xs"><img src="images/like.png" alt="like" align="absmiddle" >
-                    <span style="color:#0066FF"><{$discuss.Good}></span></a>
+                    <a href="javascript:like('like',<{$discuss.DiscussID}>)" class="btn btn-outline-info btn-sm btn-xs"><img src="images/like.png" alt="like" align="absmiddle" >
+                    <span id="like<{$discuss.DiscussID}>" style="color:#0066FF"><{$discuss.Good}></span></a>
                 <{/if}>
             </div>
 

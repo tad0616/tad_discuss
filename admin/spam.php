@@ -18,23 +18,28 @@ $bad_group_uid = Request::getInt('bad_group_uid');
 switch ($op) {
 
     case 'bad_group':
+        tad_discuss_post_check(true); // 連結開新分頁，不清除 token，原頁其他動作仍可用
         bad_group($bad_group_uid);
         header("location:" . XOOPS_URL . "/modules/system/admin.php?fct=users&op=users_edit&uid=$bad_group_uid");
         exit;
 
     case 'search_spam':
+        // 有新增關鍵字時會寫入模組設定；不清除 token，結果頁的刪除等動作仍可用
+        tad_discuss_post_check(true);
         list_spam();
         search_spam();
         break;
 
     case 'del_spam':
+        tad_discuss_post_check();
         del_spam();
         header("location:{$_SERVER['PHP_SELF']}");
         exit;
 
     case 'update_config':
-        update_config($_POST['item']);
-        break;
+        tad_discuss_post_check(true);
+        update_config(Request::getString('item', '', 'POST'));
+        exit; // AJAX 呼叫，不輸出整頁
 
     //預設動作
     default:
@@ -98,12 +103,16 @@ function formatSearchTerms($keywords)
 function search_spam()
 {
     global $xoopsDB, $xoopsTpl, $xoopsModule, $xoopsModuleConfig;
-    $bad_group_id = $xoopsModuleConfig['bad_group'];
+    $bad_group_id = (int) $xoopsModuleConfig['bad_group'];
     $xoopsTpl->assign('bad_group_id', $bad_group_id);
 
-    if (in_array($bad_group_id, $_POST['spam_keyword'])) {
+    $all_content  = [];
+    $spam_keyword = [];
+    $post_keyword = (array) ($_POST['spam_keyword'] ?? []);
+    // 樣板的勾選框送出的是字串 bad_group，不是群組編號
+    if (in_array('bad_group', $post_keyword, true)) {
         $sql = 'SELECT DISTINCT a.`DiscussID`, a.`ReDiscussID`, a.`DiscussTitle`,
-        a.`uid`, a.`DiscussDate`, a.`Counter`, b.`name`, b.`uname`, c.`groupid`
+        a.`uid`, a.`BoardID`, a.`DiscussDate`, a.`Counter`, b.`name`, b.`uname`, c.`groupid`
         FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a
         LEFT JOIN `' . $xoopsDB->prefix('users') . '` AS b ON a.`uid` = b.`uid`
         LEFT JOIN `' . $xoopsDB->prefix('groups_users_link') . "` AS c ON a.`uid` = c.`uid`
@@ -135,29 +144,27 @@ function search_spam()
 
         // $search_terms = formatSearchTerms($clean_spam_keyword);
         $sql = 'SELECT DISTINCT a.`DiscussID`, a.`ReDiscussID`, a.`DiscussTitle`,
-        a.`uid`, a.`DiscussDate`, a.`Counter`, b.`name`, b.`uname`, c.`groupid`
+        a.`uid`, a.`BoardID`, a.`DiscussDate`, a.`Counter`, b.`name`, b.`uname`, c.`groupid`
         FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a
         LEFT JOIN `' . $xoopsDB->prefix('users') . '` AS b ON a.`uid` = b.`uid`
         LEFT JOIN `' . $xoopsDB->prefix('groups_users_link') . "` AS c ON a.`uid` = c.`uid`
             AND c.`groupid` = '$bad_group_id'
-        WHERE (" . implode(' OR ', $conditions) . ")
+        WHERE (" . ($conditions ? implode(' OR ', $conditions) : '0') . ")
         ORDER BY a.`uid`";
 
     }
     $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $i = 0;
     while (false !== ($all = $xoopsDB->fetchArray($result))) {
         //以下會產生這些變數： $DiscussID , $ReDiscussID , $uid , $DiscussTitle , $DiscussContent , $DiscussDate , $BoardID , $LastTime , $Counter
         foreach ($all as $k => $v) {
             $$k = $v;
-            $all_content[$i][$k] = $v;
+            $all_content[$all['DiscussID']][$k] = $v;
         }
 
-        $all_content[$i]['uid_name'] = $name ? $name : $uname;
-        $all_content[$i]['spam_keyword'] = $spam_keyword;
-        $all_content[$i]['bad_group'] = $bad_group_id == $groupid ? true : false;
-        $i++;
+        $all_content[$all['DiscussID']]['uid_name'] = $name ? $name : $uname;
+        $all_content[$all['DiscussID']]['spam_keyword'] = implode(',', $spam_keyword);
+        $all_content[$all['DiscussID']]['bad_group'] = $bad_group_id == $groupid ? true : false;
     }
     // }
 
@@ -167,33 +174,34 @@ function search_spam()
         $result = Utility::query($sql, 'i', [$bad_group_id]) or Utility::web_error($sql, __FILE__, __LINE__);
 
         while (list($uid) = $xoopsDB->fetchRow($result)) {
-            $all_uid[] = $uid;
+            $all_uid[] = (int) $uid;
         }
-        $sql = 'SELECT a.`DiscussID`, a.`ReDiscussID`, a.`DiscussTitle`, a.`uid`, a.`DiscussDate`, a.`Counter`, b.`name`, b.`uname`, c.`groupid` FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a
+    }
+    // 廣告群組沒有成員時不查，避免 IN() 語法錯誤
+    if ($bad_group_id > 3 && $all_uid) {
+        $sql = 'SELECT a.`DiscussID`, a.`ReDiscussID`, a.`DiscussTitle`, a.`uid`, a.`BoardID`, a.`DiscussDate`, a.`Counter`, b.`name`, b.`uname`, c.`groupid` FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a
         LEFT JOIN `' . $xoopsDB->prefix('users') . '` AS b ON a.`uid`=b.`uid`
         LEFT JOIN `' . $xoopsDB->prefix('groups_users_link') . '` AS c ON a.`uid`=c.`uid` AND c.`groupid`=?
         WHERE a.`uid` IN(' . implode(',', $all_uid) . ') AND a.`DiscussDate` > ?';
         $result = Utility::query($sql, 'is', [$bad_group_id, '2005-01-01']) or Utility::web_error($sql, __FILE__, __LINE__);
 
-        $i = 0;
         while (false !== ($all = $xoopsDB->fetchArray($result))) {
             //以下會產生這些變數： $DiscussID , $ReDiscussID , $uid , $DiscussTitle , $DiscussContent , $DiscussDate , $BoardID , $LastTime , $Counter
             foreach ($all as $k => $v) {
                 $$k = $v;
-                $all_content[$i][$k] = $v;
+                $all_content[$all['DiscussID']][$k] = $v;
             }
 
-            $all_content[$i]['uid_name'] = $name ? $name : $uname;
-            $all_content[$i]['spam_keyword'] = $spam_keyword;
-            $all_content[$i]['bad_group'] = $bad_group_id == $groupid ? true : false;
-            $i++;
+            $all_content[$all['DiscussID']]['uid_name'] = $name ? $name : $uname;
+            $all_content[$all['DiscussID']]['spam_keyword'] = implode(',', $spam_keyword);
+            $all_content[$all['DiscussID']]['bad_group'] = $bad_group_id == $groupid ? true : false;
         }
     }
 
     $xoopsTpl->assign('all_content', $all_content);
     $xoopsTpl->assign('now_op', 'search_spam');
 
-    if ($_POST['new_spam_keyword']) {
+    if (!empty($_POST['new_spam_keyword'])) {
         $all_clean_spam_keyword = implode(',', $clean_spam_keyword);
         $module_id = $xoopsModule->mid();
         $sql = 'UPDATE `' . $xoopsDB->prefix('config') . '` SET `conf_value`=? WHERE `conf_name`=\'spam_keyword\' AND `conf_modid`=?';
@@ -230,8 +238,15 @@ function update_config($item = '')
 
 function bad_group($bad_group_uid)
 {
-    global $xoopsDB, $xoopsModuleConfig;
-    $bad_group_id = $xoopsModuleConfig['bad_group'];
+    global $xoopsDB, $xoopsModuleConfig, $xoopsUser;
+    $bad_group_id  = (int) $xoopsModuleConfig['bad_group'];
+    $bad_group_uid = (int) $bad_group_uid;
+
+    // 會先清空對象的所有群組：未設定垃圾群組（或設成系統群組 1～3）、對象是自己或網站管理員時一律不動作
+    $user = xoops_getHandler('member')->getUser($bad_group_uid);
+    if ($bad_group_id <= XOOPS_GROUP_ANONYMOUS || !is_object($user) || $bad_group_uid === (int) $xoopsUser->uid() || in_array(XOOPS_GROUP_ADMIN, $user->getGroups())) {
+        redirect_header('spam.php', 3, _TAD_PERMISSION_DENIED);
+    }
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('groups_users_link') . '` WHERE `uid`=?';
     Utility::query($sql, 'i', [$bad_group_uid]) or Utility::web_error($sql, __FILE__, __LINE__);
 

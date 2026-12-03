@@ -18,12 +18,16 @@ $files_sn = Request::getInt('files_sn');
 switch ($op) {
     //刪除資料
     case 'delete_tad_discuss':
+        tad_discuss_post_check();
         delete_tad_discuss($DiscussID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     //下載檔案
     case 'tufdl':
+        if (!Tools::canReadFile($files_sn)) {
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
         $TadUpFiles->add_file_counter($files_sn);
         exit;
 
@@ -69,18 +73,27 @@ function list_tad_discuss_cbox($DefBoardID = '')
     $gpermHandler = xoops_getHandler('groupperm');
     if (!$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
         header('location:index.php');
+        exit;
     }
 
     // $jquery = Utility::get_jquery();
 
-    $cbox_root_msg_color = Request::getString('cbox_root_msg_color', '#B4C58D');
-    $bg_color = Request::getString('bg_color', '#FFFFFF');
-    $font_color = Request::getString('font_color', '#000000');
+    // 色碼會直接放進 <style> 與 style 屬性，只接受 #色碼或英文色名，其餘退回預設值
+    $colors = ['cbox_root_msg_color' => '#B4C58D', 'bg_color' => '#FFFFFF', 'font_color' => '#000000'];
+    foreach ($colors as $name => $default) {
+        $color = Request::getString($name, $default);
+        $colors[$name] = preg_match('/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$/', $color) ? $color : $default;
+    }
+    $cbox_root_msg_color = $colors['cbox_root_msg_color'];
+    $bg_color = $colors['bg_color'];
+    $font_color = $colors['font_color'];
 
     $del_js = '';
     if ($tad_discuss_adm) {
         $SweetAlert = new SweetAlert2();
-        $del_js = $SweetAlert->render("delete_tad_discuss_func", "{$_SERVER['PHP_SELF']}?BoardID={$DefBoardID}&op=delete_tad_discuss&DiscussID=", 'DiscussID');
+        $SweetAlert->setVar('method', 'post');
+        $token = $GLOBALS['xoopsSecurity']->createToken();
+        $del_js = $SweetAlert->render("delete_tad_discuss_func", "{$_SERVER['PHP_SELF']}?BoardID={$DefBoardID}&op=delete_tad_discuss&XOOPS_TOKEN_REQUEST={$token}&DiscussID=", 'DiscussID');
     }
 
     // $FancyBox = new FancyBox('.fancybox_Discuss');
@@ -126,7 +139,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
             window.parent.postMessage({
                 type: 'openFancybox',
                 src: imageSrc
-            }, '*');
+            }, window.location.origin); // 只送給同源的上層頁面
         });
         $('img').css('max-width','100%');
         $('iframe').css('width','100%');
@@ -154,7 +167,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
         $TadUpFiles->set_col('DiscussID', $DiscussID);
         $allfiles = $TadUpFiles->get_file();
         foreach ($allfiles as $ff) {
-            $files .= ('img' === $ff['kind']) ? "<a href='{$ff['path']}' class='fancybox_Discuss thumb' rel='group' target='_top'><img src='{$ff['tb_path']}' alt='{$ff['description']}'></a>" : "<a href='{$ff['path']}'><img src='images/file.png'></a>";
+            $files .= ('img' === $ff['kind']) ? "<a href='{$ff['path']}' class='fancybox_Discuss thumb' rel='group' target='_top'><img src='{$ff['tb_path']}' alt='" . htmlspecialchars((string) $ff['description'], ENT_QUOTES, 'UTF-8') . "'></a>" : "<a href='{$ff['path']}'><img src='images/file.png'></a>";
         }
         //以uid取得使用者名稱
         $publisher = \XoopsUser::getUnameFromId($uid, 1);
@@ -162,7 +175,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
             $publisher = \XoopsUser::getUnameFromId($uid, 0);
         }
 
-        $MainDiscussTitle = $DiscussTitle;
+        $MainDiscussTitle = htmlspecialchars((string) $DiscussTitle, ENT_QUOTES, 'UTF-8');
 
         $bgcss = ($i % 2) ? 'color:#000000;background-color:#FAFBFC' : 'color:#000000;background-color:#EDF3F7';
         $FBG_color = ($i % 2) ? '#0080C0' : '#C00080';
@@ -177,11 +190,10 @@ function list_tad_discuss_cbox($DefBoardID = '')
         }
         $re_button = Tools::isPublic($onlyTo, $uid, $DefBoardID) ? "<button type='button' style='font-size: 80%;border:1px solid gray;float:right;' onClick=\"window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?DiscussID={$DiscussID}&ReDiscussID={$DiscussID}&BoardID={$BoardID}','discussCboxForm')\">" . _MD_TADDISCUS_DISCUSSRE . '</button>' : '';
 
-        $MainDiscussTitle = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $MainDiscussTitle);
-        $MainDiscussTitle = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $MainDiscussTitle);
+        $MainDiscussTitle = Tools::smiley($MainDiscussTitle);
 
-        $MainDiscussContent = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussContent);
-        $MainDiscussContent = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $MainDiscussContent);
+        $MainDiscussContent = Tools::smiley($DiscussContent);
+        $MainDiscussContent = Tools::purify($MainDiscussContent);
         $MainDiscussID = $DiscussID;
 
         if ($onlyTo) {
@@ -227,7 +239,8 @@ function list_tad_discuss_cbox($DefBoardID = '')
 
         $re = '';
         $f = 2;
-        while (false !== ($all = $xoopsDB->fetchArray($result2))) {
+        // 看不到的悄悄話主題不列回覆（舊資料的回覆可能沒有 onlyTo）
+        while ($isPublic && false !== ($all = $xoopsDB->fetchArray($result2))) {
             //以下會產生這些變數： $DiscussID , $ReDiscussID , $uid , $DiscussTitle , $DiscussContent , $DiscussDate , $BoardID , $LastTime , $Counter
             foreach ($all as $k => $v) {
                 $$k = $v;
@@ -253,8 +266,8 @@ function list_tad_discuss_cbox($DefBoardID = '')
                 $tool = "<img src='" . XOOPS_URL . "/modules/tad_discuss/images/del2.gif' width=12 height=12 align=bottom hspace=2 onClick=\"delete_tad_discuss_func($DiscussID)\">";
             }
 
-            $DiscussContent = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussContent);
-            $DiscussContent = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $DiscussContent);
+            $DiscussContent = Tools::smiley($DiscussContent);
+            $DiscussContent = Tools::purify($DiscussContent);
 
             if ($onlyTo) {
                 $ContentColor = 'red';

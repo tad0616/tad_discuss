@@ -7,8 +7,8 @@
 
   <{elseif $op=='listBoard'}>
     <div class="pull-right float-right pull-end">
-    <a href="copybb.php?op=copyDiscuss&BoardID=<{$BoardID|default:''}>" class="btn btn-lg btn-info"><{$smarty.const._MA_TADDISCUS_COPY_DISCUSS}></a>
-    <a href="copybb.php?op=copyDiscuss&BoardID=<{$BoardID|default:''}>&mode=force" class="btn btn-lg btn-warning"><{$smarty.const._MA_TADDISCUS_COPY_DISCUSS_FORCE}></a>
+    <a href="copybb.php?op=copyDiscuss&BoardID=<{$BoardID|default:''}>" data-post-token="<{$post_token}>" class="btn btn-lg btn-info"><{$smarty.const._MA_TADDISCUS_COPY_DISCUSS}></a>
+    <a href="copybb.php?op=copyDiscuss&BoardID=<{$BoardID|default:''}>&mode=force" data-post-token="<{$post_token}>" class="btn btn-lg btn-warning"><{$smarty.const._MA_TADDISCUS_COPY_DISCUSS_FORCE}></a>
     <!-- </div>
     <div class="clearfix"></div> -->
 
@@ -31,12 +31,12 @@
     <{foreach item=bb from=$all_content}>
       <tr>
         <td><{$bb.i}></td>
-        <td><a href="copybb.php?op=delXforum&topic_id=<{$bb.topic_id}>&BoardID=<{$bb.BoardID}>" class="btn btn-sm btn-xs btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a></td>
+        <td><a href="copybb.php?op=delXforum&topic_id=<{$bb.topic_id}>&BoardID=<{$bb.BoardID}>" data-post-token="<{$post_token}>" class="btn btn-sm btn-xs btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a></td>
         <td><{$bb.topic_id}></td>
         <td><{$bb.topic_poster}></td>
         <td>
         <label class="checkbox-inline">
-        <input type="checkbox" name="batch_del[]" value="<{$bb.topic_id}>">  <{$bb.topic_title}>
+        <input type="checkbox" name="batch_del[]" value="<{$bb.topic_id}>">  <{$bb.topic_title|escape:'html'}>
         </label>
         </td>
         <td><{$bb.topic_time}></td>
@@ -49,7 +49,7 @@
     </tbody>
     </table>
     <input type="hidden" name="BoardID" value="<{$BoardID|default:''}>">
-    <input type="hidden" name="op" value="batch_del">
+    <input type="hidden" name="op" value="batch_del"><input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$post_token}>">
     <button type="submit" class="btn btn-lg btn-danger pull-right float-right pull-end"><{$smarty.const._MA_TADDISCUS_BATCH_DEL}></button>
     </form>
     <div class="clearfix"></div>
@@ -75,8 +75,8 @@
 
     <tr>
         <td><{$bb.forum_id}></td>
-        <td><{$bb.forum_name}></td>
-        <td><{$bb.forum_desc}></td>
+        <td><{$bb.forum_name|escape:'html'}></td>
+        <td><{$bb.forum_desc|escape:'html'}></td>
         <td><{$bb.moderator}></td>
         <td><{$bb.forum_order}></td>
         <td><{$bb.tool}></td>

@@ -23,12 +23,14 @@ $files_sn    = Request::getInt('files_sn');
 switch ($op) {
     //新增資料
     case 'insert_tad_discuss':
+        tad_discuss_post_check();
         $DiscussID = insert_tad_discuss();
         redirect_header("discuss.php?DiscussID={$DiscussID}&BoardID={$BoardID}", 0, _MD_TADDISCUS_SAVE_OK);
         break;
 
     //更新資料
     case 'update_tad_discuss':
+        tad_discuss_post_check();
         update_tad_discuss($DiscussID);
         $ID = empty($ReDiscussID) ? $DiscussID : $ReDiscussID;
         header("location: {$_SERVER['PHP_SELF']}?DiscussID=$ID&BoardID=$BoardID");
@@ -36,6 +38,7 @@ switch ($op) {
 
     //刪除資料
     case 'delete_tad_discuss':
+        tad_discuss_post_check();
         delete_tad_discuss($DiscussID);
         header("location: {$_SERVER['PHP_SELF']}?BoardID=$BoardID");
         exit;
@@ -47,15 +50,20 @@ switch ($op) {
 
     //下載檔案
     case 'tufdl':
+        if (!Tools::canReadFile($files_sn)) {
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
         $TadUpFiles->add_file_counter($files_sn);
         exit;
 
     case 'unlock':
+        tad_discuss_post_check();
         change_lock(false, $BoardID, $DiscussID);
         header("location: {$_SERVER['PHP_SELF']}?DiscussID=$DiscussID&BoardID=$BoardID");
         exit;
 
     case 'lock':
+        tad_discuss_post_check();
         change_lock(true, $BoardID, $DiscussID);
         header("location: {$_SERVER['PHP_SELF']}?DiscussID=$DiscussID&BoardID=$BoardID");
         exit;
@@ -80,6 +88,9 @@ if ($xoopsUser) {
 }
 
 $xoTheme->addStylesheet('modules/tad_discuss/css/module.css');
+// 鎖定／解鎖連結改以 POST＋token 送出
+$xoopsTpl->assign('post_token', $GLOBALS['xoopsSecurity']->createToken());
+$xoTheme->addScript('modules/tad_discuss/js/post_link.js');
 require_once XOOPS_ROOT_PATH . '/footer.php';
 
 /*-----------function區--------------*/
@@ -87,7 +98,7 @@ require_once XOOPS_ROOT_PATH . '/footer.php';
 //tad_discuss編輯表單
 function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '', $dir = 'left', $mode = '')
 {
-    global $xoopsUser, $xoopsModuleConfig, $xoopsModule, $xoopsTpl, $TadUpFiles, $xoTheme;
+    global $xoopsUser, $xoopsModuleConfig, $xoopsModule, $xoopsTpl, $TadUpFiles, $xoTheme, $tad_discuss_adm;
 
     if (empty($BoardID)) {
         return;
@@ -101,17 +112,35 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
 
     $gpermHandler = xoops_getHandler('groupperm');
 
+    // 回覆：原文要是主題、可讀、不是看不到的悄悄話；看板一律以原主題為準
+    $RE = [];
+    if (!empty($DefReDiscussID)) {
+        $RE = get_tad_discuss($DefReDiscussID);
+        if (empty($RE) || !empty($RE['ReDiscussID']) || !$gpermHandler->checkRight('forum_read', $RE['BoardID'], $groups, $module_id) || !Tools::isPublic($RE['onlyTo'], $RE['uid'], $RE['BoardID'])) {
+            if ('return' === $mode) {
+                return;
+            }
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
+        $BoardID = (int) $RE['BoardID'];
+    }
+
     if (!$gpermHandler->checkRight('forum_post', $BoardID, $groups, $module_id)) {
         if ('return' === $mode) {
             return;
         }
 
         header('location:index.php');
+        exit;
     }
 
     //抓取預設值
     if (!empty($DefDiscussID)) {
         $DBV = get_tad_discuss($DefDiscussID);
+        // 只能編輯自己（或管理員、看板管理員）的文章，且要對該文章所在看板有發表權限
+        if (empty($DBV) || !isMine($DBV['uid'], $DBV['BoardID']) || !$gpermHandler->checkRight('forum_post', $DBV['BoardID'], $groups, $module_id)) {
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
     } else {
         $DBV = [];
     }
@@ -155,9 +184,11 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
     $FormValidator = new FormValidator('#myForm', true);
     $FormValidator->render();
 
-    $RE = !empty($DefReDiscussID) ? get_tad_discuss($DefReDiscussID) : [];
+    $DiscussTitle = htmlspecialchars((string) $DiscussTitle, ENT_QUOTES, 'UTF-8');
+    $RETitle      = htmlspecialchars((string) ($RE['DiscussTitle'] ?? ''), ENT_QUOTES, 'UTF-8');
 
-    if (empty($ReDiscussID)) {
+    // 只有新主題或管理員編輯主題時可選看板（update_tad_discuss 也只讓管理員搬移）
+    if (empty($ReDiscussID) && (empty($DefDiscussID) || $tad_discuss_adm)) {
         $board_option = "<select name='BoardID' class='form-control form-select'>" . get_tad_discuss_board_option($BoardID) . '</select>';
     } else {
         $board_option = "<input type='hidden' name='BoardID' value='{$BoardID}'>";
@@ -174,7 +205,7 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
     } else {
         $DiscussTitle = "
         {$board_option}
-        <input type='hidden' name='DiscussTitle' value='RE:{$RE['DiscussTitle']}'>";
+        <input type='hidden' name='DiscussTitle' value='RE:{$RETitle}'>";
     }
 
     $Board = Tools::get_tad_discuss_board($BoardID);
@@ -193,7 +224,6 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
 
     $checked = !empty($onlyTo) ? 'checked' : '';
     if ($DefReDiscussID) {
-        $RE      = get_tad_discuss($DefReDiscussID);
         $checked = !empty($RE['onlyTo']) ? 'checked' : '';
     }
 
@@ -249,7 +279,8 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
         $dir   = '';
         $width = 50;
     } elseif ('default' === $xoopsModuleConfig['display_mode']) {
-        $dir   = $i % 2 ? 'left' : 'right';
+        // 表單沒有迴圈計數 $i，改用呼叫端傳入的方向（show_one_tad_discuss 會依回覆數交錯）
+        $dir   = in_array($dir, ['left', 'right'], true) ? $dir : 'right';
         $width = 100;
     } else {
         $dir   = '';
@@ -262,7 +293,7 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
         return $all;
     }
     $xoopsTpl->assign('display_mode', $xoopsModuleConfig['display_mode']);
-    $xoopsTpl->assign('op', $_REQUEST['op']);
+    $xoopsTpl->assign('op', 'tad_discuss_form');
     $xoopsTpl->assign('form_data', $all);
     $xoopsTpl->assign('uid', $uid);
 }
@@ -278,7 +309,7 @@ function get_tad_discuss_board_option($default_BoardID = '0')
     //取得目前使用者的群組編號
     $groups       = $xoopsUser ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS];
     $gpermHandler = xoops_getHandler('groupperm');
-    $sql          = 'SELECT `BoardID`, `ofBoardID`, `BoardTitle` FROM `' . $xoopsDB->prefix('tad_discuss_board') . '` ORDER BY `BoardSort`';
+    $sql          = 'SELECT `BoardID`, `ofBoardID`, `BoardTitle` FROM `' . $xoopsDB->prefix('tad_discuss_board') . '` WHERE `BoardEnable`=\'1\' ORDER BY `BoardSort`';
     $result       = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $option = '';
@@ -292,7 +323,7 @@ function get_tad_discuss_board_option($default_BoardID = '0')
         // $option[$i]['BoardID']=$BoardID;
         // $option[$i]['ofBoardID']=$ofBoardID;
         // $option[$i]['BoardTitle']=$BoardTitle;
-        $option .= "<option value='{$BoardID}' {$selected}>{$BoardTitle}</option>";
+        $option .= "<option value='{$BoardID}' {$selected}>" . htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8') . '</option>';
     }
 
     return $option;
@@ -316,26 +347,34 @@ function show_one_tad_discuss($DefDiscussID = '')
     //取得目前使用者的群組編號
     $groups       = $xoopsUser ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS];
     $gpermHandler = xoops_getHandler('groupperm');
-    if (!$gpermHandler->checkRight('forum_read', $discuss['BoardID'], $groups, $module_id)) {
+    if (empty($discuss) || !$gpermHandler->checkRight('forum_read', $discuss['BoardID'], $groups, $module_id)) {
         header('location:index.php');
+        exit;
     }
 
     if (0 != $discuss['ReDiscussID']) {
         header("location: {$_SERVER['PHP_SELF']}?DiscussID={$discuss['ReDiscussID']}&BoardID={$discuss['BoardID']}");
+        exit;
+    }
+
+    // 停用的看板只有管理員可看；看不到的悄悄話主題連同回覆整串都不顯示（舊資料的回覆可能沒有 onlyTo）
+    global $tad_discuss_adm;
+    $Board = Tools::get_tad_discuss_board($discuss['BoardID']);
+    if ((empty($Board) || ('1' != $Board['BoardEnable'] && !$tad_discuss_adm)) || !Tools::isPublic($discuss['onlyTo'], $discuss['uid'], $discuss['BoardID'])) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
 
     add_tad_discuss_counter($DefDiscussID);
 
     $xoTheme->addStylesheet('modules/tad_discuss/css/reset.css');
-    $xoTheme->addScript("modules/tadtools/jqueryCookie/jquery.cookie.js");
 
     //高亮度語法
     Utility::prism();
 
     $SweetAlert = new SweetAlert2();
-    $SweetAlert->render("delete_tad_discuss_func", "discuss.php?op=delete_tad_discuss&ReDiscussID=$DefDiscussID&BoardID={$discuss['BoardID']}&DiscussID=", 'DiscussID');
-
-    $Board = Tools::get_tad_discuss_board($discuss['BoardID']);
+    $SweetAlert->setVar('method', 'post');
+    $token = $GLOBALS['xoopsSecurity']->createToken();
+    $SweetAlert->render("delete_tad_discuss_func", "discuss.php?op=delete_tad_discuss&ReDiscussID=$DefDiscussID&BoardID={$discuss['BoardID']}&XOOPS_TOKEN_REQUEST={$token}&DiscussID=", 'DiscussID');
 
     $sql = 'select * from ' . $xoopsDB->prefix('tad_discuss') . " where DiscussID='$DefDiscussID' or ReDiscussID='$DefDiscussID' order by ReDiscussID , DiscussDate";
 
@@ -359,10 +398,6 @@ function show_one_tad_discuss($DefDiscussID = '')
         //以下會產生這些變數： $DiscussID , $ReDiscussID , $uid , $DiscussTitle , $DiscussContent , $DiscussDate , $BoardID , $LastTime , $Counter
         foreach ($all as $k => $v) {
             $$k = $v;
-        }
-
-        if (!isset($onlyTo1)) {
-            $onlyTo1 = $onlyTo;
         }
 
         if ('left' === $xoopsModuleConfig['display_mode']) {
@@ -392,12 +427,7 @@ function show_one_tad_discuss($DefDiscussID = '')
             $first = $DiscussContent;
         }
 
-        $discuss['DiscussTitle'] = $myts->htmlSpecialChars($discuss['DiscussTitle']);
-        $discuss['DiscussTitle'] = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $discuss['DiscussTitle']);
-        $discuss['DiscussTitle'] = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $discuss['DiscussTitle']);
-
-        $DiscussContent = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussContent);
-        $DiscussContent = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $DiscussContent);
+        $DiscussContent = Tools::smiley($DiscussContent);
 
         //若無任何標籤則套用nl2br
         if (false === mb_strpos($DiscussContent, '<')) {
@@ -405,6 +435,7 @@ function show_one_tad_discuss($DefDiscussID = '')
         } else {
             $DiscussContent = $myts->displayTarea($DiscussContent, 1, 0, 0, 1, 0);
         }
+        $DiscussContent = Tools::purify($DiscussContent);
 
         $discuss_data[$i] = talk_bubble($discuss['BoardID'], $DiscussID, $DiscussContent, $dir, $uid, $publisher, $DiscussDate, 'return', $Good, $Bad, $width, $onlyTo);
         $i++;
@@ -413,8 +444,12 @@ function show_one_tad_discuss($DefDiscussID = '')
     $dir       = $i % 2 ? 'left' : 'right';
     $form_data = tad_discuss_form($discuss['BoardID'], '', $DefDiscussID, $dir, 'return');
 
-    $onlyToName              = Tools::getOnlyToName($onlyTo1);
-    $discuss['DiscussTitle'] = Tools::isPublic($onlyTo1, $uid, $discuss['BoardID']) ? $discuss['DiscussTitle'] : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
+    // 主題標題只處理一次；悄悄話判斷用主題本身的 onlyTo 與作者（不是迴圈最後一筆回覆）
+    $discuss['DiscussTitle'] = $myts->htmlSpecialChars($discuss['DiscussTitle']);
+    $discuss['DiscussTitle'] = Tools::smiley($discuss['DiscussTitle']);
+
+    $onlyToName              = Tools::getOnlyToName($discuss['onlyTo']);
+    $discuss['DiscussTitle'] = Tools::isPublic($discuss['onlyTo'], $discuss['uid'], $discuss['BoardID']) ? $discuss['DiscussTitle'] : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
 
     $xoopsTpl->assign('BoardID', $discuss['BoardID']);
     $xoopsTpl->assign('BoardTitle', $Board['BoardTitle']);
@@ -424,11 +459,12 @@ function show_one_tad_discuss($DefDiscussID = '')
     $xoopsTpl->assign('discuss_data', $discuss_data);
     $xoopsTpl->assign('form_data', $form_data);
     $xoopsTpl->assign('bar', $bar);
-    $xoopsTpl->assign('isPublic', Tools::isPublic($onlyTo1, $uid, $discuss['BoardID']));
-    $xoopsTpl->assign('onlyTo', $onlyTo);
+    $xoopsTpl->assign('isPublic', Tools::isPublic($discuss['onlyTo'], $discuss['uid'], $discuss['BoardID']));
+    $xoopsTpl->assign('onlyTo', $discuss['onlyTo']);
     $xoopsTpl->assign('ReDiscussID', $DefDiscussID);
 
-    $title       = $discuss['DiscussTitle'];
+    // 頁面標題與 meta 不要帶表情的 <img>（已跳脫過，去掉標籤即可）
+    $title       = strip_tags($discuss['DiscussTitle']);
     $description = strip_tags($first);
 
     $fb_tag = "
@@ -447,7 +483,6 @@ function show_one_tad_discuss($DefDiscussID = '')
 function update_tad_discuss($DiscussID = '')
 {
     global $xoopsDB, $TadUpFiles;
-    Utility::xoops_security_check(__FILE__, __LINE__);
     $DiscussTitle   = (string) $_POST['DiscussTitle'];
     $DiscussContent = (string) $_POST['DiscussContent'];
     $DiscussContent = Wcag::amend($DiscussContent);
@@ -462,21 +497,40 @@ function update_tad_discuss($DiscussID = '')
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADDISCUS_FOUND_SPAM);
     }
 
-    $onlyTo      = '';
-    $ReDiscussID = isset($_POST['ReDiscussID']) ? (int) $_POST['ReDiscussID'] : 0;
-    $BoardID     = isset($_POST['BoardID']) ? (int) $_POST['BoardID'] : 0;
-    $OldBoardID  = isset($_POST['OldBoardID']) ? (int) $_POST['OldBoardID'] : 0;
+    // 先確認可編輯此筆資料
+    global $xoopsUser, $xoopsModule, $tad_discuss_adm;
+    $Old = get_tad_discuss($DiscussID);
+    if (empty($Old) || !$xoopsUser || !isMine($Old['uid'], $Old['BoardID'])) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
 
-    $Discuss = get_tad_discuss($ReDiscussID);
-    if ('1' == $_POST['only_root'] and !empty($ReDiscussID)) {
+    // 父主題以資料庫為準，不信任表單的 ReDiscussID
+    $ReDiscussID = (int) $Old['ReDiscussID'];
+    $Discuss     = get_tad_discuss($ReDiscussID);
+    // 回覆不可換看板；主題搬移會連同別人的回覆一起搬，只限管理員
+    $BoardID = (!empty($ReDiscussID) || !$tad_discuss_adm) ? (int) $Old['BoardID'] : (int) ($_POST['BoardID'] ?? 0);
+
+    $onlyTo    = '';
+    $only_root = (string) ($_POST['only_root'] ?? '');
+    // 悄悄話主題底下的回覆一律私密
+    if (!empty($ReDiscussID) && !empty($Discuss['onlyTo'])) {
+        $only_root = '1';
+    }
+    if ('1' === $only_root and !empty($ReDiscussID)) {
         $onlyTo = $Discuss['uid'];
-    } elseif ('1' == $_POST['only_root']) {
+    } elseif ('1' === $only_root) {
         $memberHandler = xoops_getHandler('member');
         $adminusers    = $memberHandler->getUsersByGroup(1);
         $onlyTo        = implode(',', $adminusers);
     }
 
     $time = date('Y-m-d H:i:s');
+    $gpermHandler = xoops_getHandler('groupperm');
+    $Board = Tools::get_tad_discuss_board($BoardID);
+    if (empty($Board) || '1' != $Board['BoardEnable'] || !$gpermHandler->checkRight('forum_post', $BoardID, $xoopsUser->getGroups(), $xoopsModule->mid())) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
+    $OldBoardID = (int) $Old['BoardID'];
 
     $anduid = onlyMineDiscuss($DiscussID);
     $sql    = 'UPDATE `' . $xoopsDB->prefix('tad_discuss') . '` SET
@@ -503,18 +557,26 @@ function update_tad_discuss($DiscussID = '')
 
 function change_lock($lock, $BoardID, $DiscussID)
 {
-    global $xoopsDB;
+    global $xoopsDB, $xoopsUser;
+
+    // 訪客會被 onlyMineDiscuss() 判成 uid=0，可改動匯入的訪客文章
+    if (!$xoopsUser) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
 
     $anduid = onlyMineDiscuss($DiscussID);
 
     $onlyTo = '';
 
     if ($lock) {
-        $ReDiscussID = isset($_REQUEST['ReDiscussID']) ? (int) $_REQUEST['ReDiscussID'] : 0;
+        // 父主題以資料庫為準（樣板對主題本身也會傳 ReDiscussID=主題編號）
+        $Old         = get_tad_discuss($DiscussID);
+        $ReDiscussID = (int) ($Old['ReDiscussID'] ?? 0);
         $Discuss     = get_tad_discuss($ReDiscussID);
-        if ('1' == $_POST['only_root'] and !empty($ReDiscussID)) {
+        $only_root   = (string) ($_POST['only_root'] ?? '');
+        if ('1' === $only_root and !empty($ReDiscussID)) {
             $onlyTo = $Discuss['uid'];
-        } elseif ('1' == $_POST['only_root']) {
+        } elseif ('1' === $only_root) {
             $memberHandler = xoops_getHandler('member');
             $adminusers    = $memberHandler->getUsersByGroup(1);
             $onlyTo        = implode(',', $adminusers);

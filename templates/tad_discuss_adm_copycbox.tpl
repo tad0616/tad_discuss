@@ -5,7 +5,7 @@
       <{$other_msg|default:''}>
     </div>
   <{else}>
-    <a href="copycbox.php?op=copycbox" class="btn btn-lg btn-danger pull-right float-right pull-end"><{$smarty.const._MA_TADDISCUS_IMPORT_FORM_CBOX}></a>
+    <a href="copycbox.php?op=copycbox" data-post-token="<{$post_token}>" class="btn btn-lg btn-danger pull-right float-right pull-end"><{$smarty.const._MA_TADDISCUS_IMPORT_FORM_CBOX}></a>
     <{$bar|default:''}>
     <table class="table table-striped table-bordered table-hover">
     <tr>
@@ -23,13 +23,13 @@
     <{foreach item=bb from=$all_content}>
 
     <tr>
-        <td><{$bb.publisher}></td>
+        <td><{$bb.publisher|escape:'html'}></td>
         <td><{$bb.uid}></td>
-        <td><{$bb.msg}></td>
+        <td><{$bb.msg|escape:'html'}></td>
         <td><{$bb.post_date}></td>
-        <td><{$bb.ip}></td>
-        <td><{$bb.only_root}></td>
-        <td><{$bb.root_msg}></td>
+        <td><{$bb.ip|escape:'html'}></td>
+        <td><{$bb.only_root|escape:'html'}></td>
+        <td><{$bb.root_msg|escape:'html'}></td>
       </tr>
     <{/foreach}>
 

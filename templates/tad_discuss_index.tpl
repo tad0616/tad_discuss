@@ -16,13 +16,13 @@
     <tbody>
       <tr style="background-color:#f0f0f0;">
         <td headers="discuss_BoardTitle" style="vertical-align:top;width:100px;">
-          <div style="width:90px;height:60px;background: transparent url(<{$bb.pic}>) no-repeat center top;-moz-border-radius: 5px;-khtml-border-radius: 5px;-webkit-border-radius: 5px;border-radius: 5px;position:relative;float:right;background-size: contain;" alt="<{$bb.BoardTitle}>" title="<{$bb.BoardTitle}>"></div>
+          <div style="width:90px;height:60px;background: transparent url(<{$bb.pic}>) no-repeat center top;-moz-border-radius: 5px;-khtml-border-radius: 5px;-webkit-border-radius: 5px;border-radius: 5px;position:relative;float:right;background-size: contain;" alt="<{$bb.BoardTitle|escape:'html'}>" title="<{$bb.BoardTitle|escape:'html'}>"></div>
         </td>
         <td headers="discuss_BoardImg" colspan=4>
           <{if $bb.post|default:false}>
             <a href="discuss.php?op=tad_discuss_form&BoardID=<{$bb.BoardID}>" style="float:right;" class="btn btn-info"><{$smarty.const._MD_TADDISCUS_ADD_DISCUSS}></a>
           <{/if}>
-          <a href="discuss.php?BoardID=<{$bb.BoardID}>" style="font-size:130%"><{$bb.BoardTitle}></a> <{$bb.fun}>
+          <a href="discuss.php?BoardID=<{$bb.BoardID}>" style="font-size:130%"><{$bb.BoardTitle|escape:'html'}></a> <{$bb.fun}>
           <div style="margin:10px auto;font-size: 75%;">
             <img src="images/add.png" align="absmiddle" hspace=4 alt="<{$bb.BoardNum}>"><{$bb.BoardNum}> / <img src="images/add.png" align="absmiddle" hspace=4 alt="<{$bb.DiscussNum}>"><{$bb.DiscussNum}>  / <img src="images/cup.png" align="absmiddle" hspace=4 alt="<{$bb.BoardManager}>"><{$smarty.const._MD_TADDISCUS_BOARDMANAGER}><{$smarty.const._TAD_FOR}><{$bb.BoardManager}>
           </div>
@@ -61,7 +61,7 @@
         <{foreach item=subBoard from=$bb.subBoard}>
           <tr style="background-color:#f9f9f9;">
             <td headers="discuss_BoardTitle" style="vertical-align:top;width:100px;">
-              <div style="width:60px;height:40px;background: transparent url(<{$subBoard.pic}>) no-repeat center top;-moz-border-radius: 5px;-khtml-border-radius: 5px;-webkit-border-radius: 5px;border-radius: 5px;position:relative;float:right;background-size: contain;" alt="<{$subBoard.BoardTitle}>" title="<{$subBoard.BoardTitle}>"></div>
+              <div style="width:60px;height:40px;background: transparent url(<{$subBoard.pic}>) no-repeat center top;-moz-border-radius: 5px;-khtml-border-radius: 5px;-webkit-border-radius: 5px;border-radius: 5px;position:relative;float:right;background-size: contain;" alt="<{$subBoard.BoardTitle|escape:'html'}>" title="<{$subBoard.BoardTitle|escape:'html'}>"></div>
             </td>
             <td headers="discuss_BoardImg" colspan=4>
 
@@ -69,7 +69,7 @@
                 <a href="discuss.php?op=tad_discuss_form&BoardID=<{$subBoard.BoardID}>" style="float:right;" class="btn btn-sm btn-xs btn-info"><{$smarty.const._MD_TADDISCUS_ADD_DISCUSS}></a>
               <{/if}>
               <div style="margin:10px auto;font-size: 75%;">
-                <a href="discuss.php?BoardID=<{$subBoard.BoardID}>" style="font-size:110%;font-weight:bold;"><{$subBoard.BoardTitle}></a> <{$subBoard.fun}>
+                <a href="discuss.php?BoardID=<{$subBoard.BoardID}>" style="font-size:110%;font-weight:bold;"><{$subBoard.BoardTitle|escape:'html'}></a> <{$subBoard.fun}>
                 <img src="images/add.png" align="absmiddle" hspace=4 alt="<{$subBoard.BoardNum}>"><{$subBoard.BoardNum}> / <img src="images/add.png" align="absmiddle" hspace=4 alt="<{$subBoard.DiscussNum}>"><{$subBoard.DiscussNum}>  / <img src="images/cup.png" align="absmiddle" hspace=4 alt="<{$subBoard.BoardManager}>"><{$smarty.const._MD_TADDISCUS_BOARDMANAGER}><{$smarty.const._TAD_FOR}><{$subBoard.BoardManager}>
               </div>
             </td>

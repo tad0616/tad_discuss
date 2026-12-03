@@ -21,7 +21,7 @@ define('_MA_TADDISCUS_IMPORT_FORM_CBOX', '開始匯入即時留言簿轉換內�
 define('_MA_TADDISCUS_CBOX', '即時留言簿');
 define('_MA_TADDISCUS_CBOX_DESC', '從即時留言簿轉換過來的內容');
 define('_MA_TADDISCUS_CBOX_EXIST', '已發現<a href="../discuss.php?BoardID=%s">即時留言簿</a>內容，無須再匯入');
-define('_MA_TADDISCUS_CBOX_FORCE_UPDATE', '<p style="text-align:center;"><a href="copycbox.php?op=forceUpdate&BoardID=%s" class="btn btn-primary">我要重新匯入即時留言簿</a></p>');
+define('_MA_TADDISCUS_CBOX_FORCE_UPDATE', '<p style="text-align:center;"><a href="copycbox.php?op=forceUpdate&BoardID=%s" data-post-token="%s" class="btn btn-primary">我要重新匯入即時留言簿</a></p>');
 define('_MA_TADDISCUS_COPY_DISCUSS', '開始複製內容');
 define('_MA_TADDISCUS_COPY', '複製');
 define('_MA_TADDISCUS_COPY_AMOUNT', '已轉移主題/文章數');

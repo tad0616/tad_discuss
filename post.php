@@ -18,11 +18,16 @@ $setupRule   = Request::getString('setupRule');
 switch ($op) {
     //新增資料
     case 'insert_tad_discuss':
+        tad_discuss_post_check();
         insert_tad_discuss(true);
         header("location: {$_SERVER['PHP_SELF']}?op=reload&BoardID=$BoardID");
         exit;
 
     case 'fast_add_borard':
+        if (!$tad_discuss_adm || '1' != $xoopsModuleConfig['display_fast_setup']) {
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
+        tad_discuss_post_check();
         $BoardID = insert_tad_discuss_cbox_setup($boardTitle, $setupRule, $boardTitle);
         header("location: {$_SERVER['PHP_SELF']}?op=reload&BoardID=$BoardID");
         exit;
@@ -55,7 +60,7 @@ if ('reload' === $op) {
 }
 
 if (!empty($_GET['msg'])) {
-    echo "<script type='text/javascript'>alert('{$_GET['msg']}')</script>";
+    echo "<script type='text/javascript'>alert(" . json_encode((string) $_GET['msg'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ")</script>";
 }
 
 echo "\n</head>";
@@ -76,7 +81,8 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
             $formValidator_code = $FormValidator->render();
 
             $boardTitle = _MD_TADDISCUS_INPUT_BOARDTITLE;
-            $setupRule  = $_GET['setupRule'];
+            $setupRule  = htmlspecialchars(Request::getString('setupRule', '', 'GET'), ENT_QUOTES, 'UTF-8');
+            $token      = Utility::token_form('return');
 
             $main = "
             <body class='error_bg'>
@@ -88,6 +94,7 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
                   <input type='text' name='boardTitle' id='boardTitle' style='width:100%'; class='validate[required]' value='$boardTitle' onClick=\"if(this.value=='" . _MD_TADDISCUS_INPUT_BOARDTITLE . "'){this.value='';}\">
                   <input type='text' name='setupRule' id='setupRule' style='width:100%'; class='validate[required]' value='$setupRule'>
                   <input type='hidden' name='op' value='fast_add_borard'>
+                  $token
                   <div>" . _MD_TADDISCUS_SETUPRULE . "</div>
                   <input type='submit' value='" . _MD_TADDISCUS_ADD_BOARD . "'>
                 </form>
@@ -229,7 +236,7 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
     }
     function check(){
         if(nowChr < minChr){
-          alert('" . sprintf(_MD_TADDISCUS_MSG_MIN, $xoopsModuleConfig['input_min']) . "');
+          alert('" . sprintf(_MD_TADDISCUS_MSG_MIN, 4) . "');
           return;
         }
         document.myForm.submit();
@@ -288,5 +295,5 @@ function mkpic($num = 0)
     $text_color = imagecolorallocate($im, 255, 255, 255);
     imagestring($im, 2, 5, 2, $num, $text_color);
     imagepng($im);
-    imagedestroy($im);
+    // PHP 8 起 GD 影像自動釋放，imagedestroy() 在 PHP 8.5 已棄用
 }

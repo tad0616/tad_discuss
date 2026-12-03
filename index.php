@@ -147,8 +147,7 @@ function list_tad_discuss_short($BoardID = null, $limit = null)
         $onlyToName = Tools::getOnlyToName($onlyTo);
         $DiscussTitle = $isPublic ? $myts->htmlSpecialChars($DiscussTitle) : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
 
-        $DiscussTitle = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussTitle);
-        $DiscussTitle = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $DiscussTitle);
+        $DiscussTitle = Tools::smiley($DiscussTitle);
 
         $main_data[$i]['LastTime'] = $LastTime;
         $main_data[$i]['DiscussID'] = $DiscussID;

@@ -34,3 +34,8 @@ $xoTheme->addStylesheet('modules/' . $xoopsModule->getVar('dirname') . '/css/adm
 //$xoTheme->addScript("browse.php?Frameworks/jquery/jquery.js");
 //$xoTheme->addScript("browse.php?modules/" . $xoopsModule->getVar("dirname") . "/js/admin.js");
 $tad_discuss_adm = true;
+
+// 後台寫入動作用的 token（表單、AJAX、POST 連結共用）
+$post_token = $GLOBALS['xoopsSecurity']->createToken();
+$xoopsTpl->assign('post_token', $post_token);
+$xoTheme->addScript('modules/' . $xoopsModule->getVar('dirname') . '/js/post_link.js');

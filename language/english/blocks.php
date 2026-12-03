@@ -22,3 +22,5 @@ define('_MB_TADDISCUS_BORDER_COLOR', 'Border color reply dialog:');
 define('_MB_TADDISCUS_BG_COLOR', 'Reply the dialog background color:');
 define('_MB_TADDISCUS_FONT_COLOR', 'Text Color dialog reply:');
 define('_MB_TADDISCUS_APPLY_RULE', 'Apply to "automatically" switch Forums setting?');
+
+define('_MB_TADDISCUS_BOARDTITLE', 'Forum');

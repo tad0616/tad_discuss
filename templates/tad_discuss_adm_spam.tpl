@@ -2,7 +2,7 @@
   <{if $now_op=='list_spam' or $now_op=='search_spam'}>
     <{$jquery|default:''}>
     <script type="text/javascript">
-    $().ready(function(){
+    $(function(){
       $("#clickAll").click(function() {
         if($("#clickAll").prop("checked")){
           $("input.spam_keyword").each(function() {
@@ -30,7 +30,7 @@
     });
 
     function delme(id){
-      $.post("spam.php", { op: "update_config", item: $('#chk'+id).val()},
+      $.post("spam.php", { op: "update_config", item: $('#chk'+id).val(), XOOPS_TOKEN_REQUEST: "<{$post_token}>"},
         function(data) {
         $('#k'+id).remove();
       });
@@ -46,7 +46,7 @@
         </label>
       </div>
       <div style="display:inline-block; float: left; font-size: 81.25%; padding:4px 8px;">
-        <input type="checkbox" value="<{$spam.keyword}>" id="clickAll" checked>
+        <input type="checkbox" value="<{$spam.keyword|default:''|escape:'html'}>" id="clickAll" checked>
         <label style="display: inline;" for="clickAll">
           ALL
         </label>
@@ -55,9 +55,9 @@
       <{foreach from=$all_keyword item=spam}>
         <{assign var="i" value=$i+1}>
         <div id="k<{$i|default:''}>" style="display:inline-block; float: left; font-size: 81.25%; padding:4px 8px;">
-            <input name="spam_keyword[]" class="spam_keyword" id="chk<{$i|default:''}>" type="checkbox" value="<{$spam.keyword}>" <{$spam.checked}>>
+            <input name="spam_keyword[]" class="spam_keyword" id="chk<{$i|default:''}>" type="checkbox" value="<{$spam.keyword|escape:'html'}>" <{$spam.checked}>>
             <label style="display: inline;" for="chk<{$i|default:''}>">
-              <{$spam.keyword}>
+              <{$spam.keyword|escape:'html'}>
               <a href="javascript:delme('<{$i|default:''}>');"><img src="../images/del2.gif" alt="<{$smarty.const._TAD_DEL}>" style="vertical-align:middle;"></a>
             </label>
         </div>
@@ -69,7 +69,7 @@
         <div class="col-sm-12">
           <div class="input-group">
             <input name="new_spam_keyword" type="text" class="form-control" placeholder="<{$smarty.const._MA_TADDISCUS_NEW_SPAM_KEYWORD}>">
-            <input type="hidden" name="op" value="search_spam">
+            <input type="hidden" name="op" value="search_spam"><input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$post_token}>">
             <span class="input-group-btn">
               <button type="submit" class="btn btn-primary"><{$smarty.const._SUBMIT}></button>
             </span>
@@ -103,7 +103,7 @@
               <{$spam.ReDiscussID}>
             </td>
             <td>
-              <a href="../discuss.php?DiscussID=<{$spam.DiscussID}>&BoardID=<{$spam.BoardID}>" target="_blank"><{$spam.DiscussTitle}></a>
+              <a href="../discuss.php?DiscussID=<{$spam.DiscussID}>&BoardID=<{$spam.BoardID}>" target="_blank"><{$spam.DiscussTitle|escape:'html'}></a>
             </td>
             <td>
               <{$spam.DiscussDate}>
@@ -111,23 +111,23 @@
             <td>
               <{if $spam.bad_group|default:false}>
                 <span style="color:red"><i class="fa fa-ban" aria-hidden="true"></i>
-                <{$spam.uid_name}></span>
+                <{$spam.uid_name|escape:'html'}></span>
               <{elseif $bad_group_id > 3}>
-                <a href="spam.php?op=bad_group&bad_group_uid=<{$spam.uid}>" target="_blank"><{$spam.uid_name}></a>
+                <a href="spam.php?op=bad_group&bad_group_uid=<{$spam.uid}>" data-post-token="<{$post_token}>" target="_blank"><{$spam.uid_name|escape:'html'}></a>
               <{else}>
-                  <{$spam.uid_name}>
+                  <{$spam.uid_name|escape:'html'}>
               <{/if}>
             </td>
             <td>
               <{$spam.Counter}>
             </td>
             <td>
-              <{$spam.spam_keyword}>
+              <{$spam.spam_keyword|escape:'html'}>
             </td>
           </tr>
         <{/foreach}>
       </table>
-      <input type="hidden" name="op" value="del_spam">
+      <input type="hidden" name="op" value="del_spam"><input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$post_token}>">
       <button type="submit" class="btn btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
     </form>
   <{/if}>

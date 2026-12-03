@@ -1,13 +1,13 @@
 <{$toolbar|default:''}>
 
 
-<{if $op=="tad_discuss_form"}>
+<{if $op|default:''=="tad_discuss_form"}>
 
   <{foreach from=$form_data item=discuss}>
     <{include file="db:tad_discuss_form.tpl"}>
   <{/foreach}>
 
-<{elseif $op=="show_one_tad_discuss"}>
+<{elseif $op|default:''=="show_one_tad_discuss"}>
 
   <script>
     // 重複表態由 like.php 以 session 擋下並回傳提示，前端不再用 cookie（jquery.cookie 不相容 jQuery 4）

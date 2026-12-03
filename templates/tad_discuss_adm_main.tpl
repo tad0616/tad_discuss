@@ -1,6 +1,6 @@
 
 <div class="container-fluid">
-  <{if $op=="tad_discuss_board_form"}>
+  <{if $op|default:''=="tad_discuss_board_form"}>
   <h1><{$smarty.const._MA_TAD_DISCUSS_BOARD_FORM}></h1>
 
 

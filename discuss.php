@@ -258,6 +258,7 @@ function tad_discuss_form($BoardID = '', $DefDiscussID = '', $DefReDiscussID = '
             <button type='submit' class='btn btn-primary'>" . _TAD_SAVE . "</button>
         </div>
     </div>
+    <label for='upfile' class='form-label'>" . _MD_TADDISCUS_ATTACHMENT . "</label>
     {$upform}";
 
     $DiscussDate = date('Y-m-d H:i:s', xoops_getUserTimestamp(strtotime($DiscussDate)));

@@ -51,6 +51,7 @@
         </div>
         <!--討論區圖片-->
         <div class="col-sm-3">
+        <label for="upfile" class="visually-hidden"><{$smarty.const._MA_TADDISCUS_BOARD_PIC}></label>
         <{$upform|default:''}>
         </div>
       </div>

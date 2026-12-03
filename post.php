@@ -287,6 +287,7 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
       <input type='hidden' name='op' value='insert_tad_discuss'>
       {$token}
       <button type='submit'>" . _TAD_SAVE . "</button>
+      <label for='upfile' class='visually-hidden'>" . _MD_TADDISCUS_ATTACHMENT . "</label>
       $upform
     </div>
 

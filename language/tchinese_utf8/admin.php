@@ -53,3 +53,4 @@ define('_MA_TADDISCUS_MOVE_TO', '整併目標討論區');
 define('_MA_TADDISCUS_COPY_LIST', '可匯入討論區列表');
 define('_MA_TADDISCUS_COPY_TOPIC_LIST', '討論主題列表');
 define('_MA_TADDISCUS_CBOX_LIST', '即時留言簿內容列表');
+define('_MA_TADDISCUS_BOARD_PIC', '討論區圖片');

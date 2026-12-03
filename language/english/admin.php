@@ -63,3 +63,4 @@ define('_MA_TADDISCUS_MOVE_TO', 'Target board for merge');
 define('_MA_TADDISCUS_COPY_LIST', 'Importable Forums List');
 define('_MA_TADDISCUS_COPY_TOPIC_LIST', 'Discussion Topics List');
 define('_MA_TADDISCUS_CBOX_LIST', 'Instant ChatBox Content List');
+define('_MA_TADDISCUS_BOARD_PIC', 'Forum image');

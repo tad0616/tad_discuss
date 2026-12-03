@@ -246,6 +246,8 @@ textarea#DiscussContent {
   outline-offset: 2px;
 }
 .smile_btn, .del_btn, .reload_btn {
+  min-width: 24px;
+  min-height: 24px;
   padding: 2px;
   border: 0;
   background: none;

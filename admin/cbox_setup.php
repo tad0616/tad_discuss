@@ -99,7 +99,7 @@ function tad_discuss_cbox_setup_form($setupID = '')
     $FormValidator = new FormValidator('#myForm', true);
     $FormValidator->render();
 
-    $xoopsTpl->assign('action', $_SERVER['PHP_SELF']);
+    $xoopsTpl->assign('action', 'cbox_setup.php');
     $xoopsTpl->assign('now_op', 'tad_discuss_cbox_setup_form');
     $xoopsTpl->assign('next_op', $op);
 
@@ -152,7 +152,7 @@ function list_tad_discuss_cbox_setup()
         $Board = Tools::get_tad_discuss_board($BoardID);
 
         $all_content[$i]['setupID'] = $setupID;
-        $all_content[$i]['setupName'] = "<a href='{$_SERVER['PHP_SELF']}?setupID={$setupID}'>" . htmlspecialchars((string) $setupName, ENT_QUOTES, 'UTF-8') . '</a>';
+        $all_content[$i]['setupName'] = "<a href='cbox_setup.php?setupID={$setupID}'>" . htmlspecialchars((string) $setupName, ENT_QUOTES, 'UTF-8') . '</a>';
         $all_content[$i]['setupRule'] = $setupRule;
         $all_content[$i]['BoardID'] = $BoardID;
         $all_content[$i]['BoardTitle'] = $Board['BoardTitle'];
@@ -161,7 +161,7 @@ function list_tad_discuss_cbox_setup()
     }
 
     //$xoopsTpl->assign('bar' , $bar);
-    $xoopsTpl->assign('action', $_SERVER['PHP_SELF']);
+    $xoopsTpl->assign('action', 'cbox_setup.php');
     $xoopsTpl->assign('all_content', $all_content);
 
     $SweetAlert = new SweetAlert2();
@@ -215,7 +215,7 @@ function show_one_tad_discuss_cbox_setup($setupID = '')
     }
 
     $xoopsTpl->assign('setupID', $setupID);
-    $xoopsTpl->assign('setupName', "<a href='{$_SERVER['PHP_SELF']}?setupID={$setupID}'>{$setupName}</a>");
+    $xoopsTpl->assign('setupName', "<a href='cbox_setup.php?setupID={$setupID}'>" . htmlspecialchars((string) $setupName, ENT_QUOTES, 'UTF-8') . '</a>');
     $xoopsTpl->assign('setupRule', $setupRule);
     $xoopsTpl->assign('BoardID', $BoardID);
 

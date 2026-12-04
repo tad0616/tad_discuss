@@ -9,17 +9,11 @@ if (!class_exists('XoopsModules\Tad_discuss\Tools')) {
 }
 
 //討論留言搜尋程式
+// 呼叫端（核心 search.php，2.7.x 用 $xoopsDB->escape()、2.5.x 用 addSlashes）已跳脫關鍵字，這裡不可再跳脫一次，否則含引號或反斜線的關鍵字搜不到
 function tad_discuss_search($queryarray, $andor, $limit, $offset, $userid)
 {
     global $xoopsDB;
-    if (is_array($queryarray)) {
-        foreach ($queryarray as $k => $v) {
-            $arr[$k] = $xoopsDB->escape($v);
-        }
-        $queryarray = $arr;
-    } else {
-        $queryarray = [];
-    }
+    $queryarray = is_array($queryarray) ? array_values($queryarray) : [];
     $BoardIDs = Tools::readableBoardIDs();
     if (empty($BoardIDs)) {
         return [];

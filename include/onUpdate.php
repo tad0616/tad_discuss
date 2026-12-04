@@ -54,5 +54,14 @@ function xoops_module_update_tad_discuss(&$module, $old_version)
         Update::go_fc_tag();
     }
 
+    // 新增查詢索引（3.1）；失敗不擋模組更新，只顯示錯誤
+    try {
+        if (Update::chk_indexes()) {
+            Update::go_indexes();
+        }
+    } catch (\Exception $e) {
+        $module->setErrors($e->getMessage());
+    }
+
     return true;
 }

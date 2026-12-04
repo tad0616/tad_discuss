@@ -13,7 +13,9 @@ CREATE TABLE `tad_discuss` (
   `Good` smallint(6) unsigned NOT NULL default 0 COMMENT '讚',
   `Bad` smallint(6) unsigned NOT NULL default 0 COMMENT '爛',
   `onlyTo` varchar(255) NOT NULL default '' COMMENT '悄悄話',
-PRIMARY KEY (`DiscussID`)
+PRIMARY KEY (`DiscussID`),
+KEY `idx_re_date` (`ReDiscussID`, `DiscussDate`),
+KEY `idx_board_re_last` (`BoardID`, `ReDiscussID`, `LastTime`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
 CREATE TABLE `tad_discuss_board` (
@@ -44,7 +46,8 @@ CREATE TABLE `tad_discuss_files_center` (
   `upload_date` datetime NOT NULL COMMENT '上傳時間',
   `uid` mediumint(8) unsigned NOT NULL default 0 COMMENT '上傳者',
   `tag` varchar(255) NOT NULL default '' COMMENT '註記',
-  PRIMARY KEY (`files_sn`)
+  PRIMARY KEY (`files_sn`),
+  KEY `idx_col` (`col_name`(50), `col_sn`)
 ) ENGINE=MyISAM COMMENT='tad_discuss 檔案資料表';
 
 

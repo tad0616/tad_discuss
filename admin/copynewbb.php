@@ -9,10 +9,10 @@ require_once __DIR__ . '/header.php';
 require_once dirname(__DIR__) . '/function.php';
 
 /*-----------執行動作判斷區----------*/
-$op = empty($_REQUEST['op']) ? '' : $_REQUEST['op'];
-$DiscussID = empty($_REQUEST['DiscussID']) ? '' : (int) $_REQUEST['DiscussID'];
-$BoardID = empty($_REQUEST['BoardID']) ? '' : (int) $_REQUEST['BoardID'];
-$topic_id = empty($_REQUEST['topic_id']) ? '' : (int) $_REQUEST['topic_id'];
+$op = Request::getString('op');
+$DiscussID = Request::getInt('DiscussID');
+$BoardID = Request::getInt('BoardID');
+$topic_id = Request::getInt('topic_id');
 
 switch ($op) {
 
@@ -33,7 +33,7 @@ switch ($op) {
         break;
     case 'copyDiscuss':
         tad_discuss_post_check();
-        copyDiscuss($BoardID, $_POST['mode']);
+        copyDiscuss($BoardID, Request::getString('mode', '', 'POST'));
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
         break;
@@ -45,7 +45,7 @@ switch ($op) {
         break;
     case 'batch_del':
         tad_discuss_post_check();
-        batch_del($_POST['batch_del']);
+        batch_del(Request::getArray('batch_del', [], 'POST'));
         header("location: {$_SERVER['PHP_SELF']}?op=listBoard&BoardID=$BoardID");
         exit;
 
@@ -114,17 +114,18 @@ function list_newbb()
 
         // 舊論壇的看板名稱是使用者資料，拼進連結前先跳脫
         $forum_name_html = htmlspecialchars((string) $forum_name, ENT_QUOTES, 'UTF-8');
-        $tool = chkcopy($forum_id) ? "<a href='{$_SERVER['PHP_SELF']}?op=listBoard&BoardID={$forum_id}'>" . sprintf(_MA_TADDISCUS_IMPORT, $forum_name_html) . '</a>' : "<a href='{$_SERVER['PHP_SELF']}?op=copyBoard&BoardID={$forum_id}' data-post-token='{$post_token}'>" . sprintf(_MA_TADDISCUS_CREATE, $forum_name_html) . '</a>';
+        $tool = chkcopy($forum_id) ? "<a href='copynewbb.php?op=listBoard&BoardID={$forum_id}'>" . sprintf(_MA_TADDISCUS_IMPORT, $forum_name_html) . '</a>' : "<a href='copynewbb.php?op=copyBoard&BoardID={$forum_id}' data-post-token='{$post_token}'>" . sprintf(_MA_TADDISCUS_CREATE, $forum_name_html) . '</a>';
 
         $discuss_num = get_board_num($forum_id);
         $discuss_num2 = get_board_num($forum_id, false);
 
         //forum_access,forum_post,forum_view
-        $forum_read = array_combine($power[$forum_id]['forum_view'], $power[$forum_id]['forum_access']);
-        $forum_post = implode(',', $power[$forum_id]['forum_post']);
-        $forum_read = implode(',', $forum_read);
+        // 論壇沒有設定某項權限時陣列不存在；PHP 8 下 array_combine()／count() 收到 null 會直接中止
+        // 原本 array_combine(view, access) 再 implode 取的就是 access 的值，兩者筆數不同時 PHP 8 會拋 ValueError
+        $forum_read = implode(',', $power[$forum_id]['forum_access'] ?? []);
+        $forum_post = implode(',', $power[$forum_id]['forum_post'] ?? []);
 
-        $power_status = count($now_power[$forum_id]['forum_read']) > 0 ? _MA_TADDISCUS_POWER_OK : "<a href='{$_SERVER['PHP_SELF']}?op=powerSet&BoardID={$forum_id}&read={$forum_read}&post={$forum_post}' data-post-token='{$post_token}'>" . _MA_TADDISCUS_POWER_STATUS . '</a>';
+        $power_status = count($now_power[$forum_id]['forum_read'] ?? []) > 0 ? _MA_TADDISCUS_POWER_OK : "<a href='copynewbb.php?op=powerSet&BoardID={$forum_id}&read={$forum_read}&post={$forum_post}' data-post-token='{$post_token}'>" . _MA_TADDISCUS_POWER_STATUS . '</a>';
 
         $all_content[$i]['forum_id'] = $forum_id;
         $all_content[$i]['forum_name'] = $forum_name;
@@ -141,8 +142,8 @@ function list_newbb()
     }
 
     $xoopsTpl->assign('all_content', $all_content);
-    $xoopsTpl->assign('add_button', $add_button);
-    $xoopsTpl->assign('bar', $bar);
+    $xoopsTpl->assign('add_button', '');
+    $xoopsTpl->assign('bar', '');
 }
 
 function chkcopy($forum_id)
@@ -198,7 +199,7 @@ function listBoard($BoardID = '')
 
         $topic_time = date('Y-m-d H:i:s', $topic_time);
         $post_time = date('Y-m-d H:i:s', $post_time);
-        $poster_ip = long2ip($poster_ip);
+        $poster_ip = is_numeric($poster_ip) ? long2ip((int) $poster_ip) : (string) $poster_ip; // 新版論壇存字串 IP，PHP 8 傳給 long2ip() 會拋 TypeError
 
         $all_content[$i]['topic_id'] = $topic_id;
         $all_content[$i]['topic_poster'] = $topic_poster;
@@ -279,7 +280,7 @@ function copyDiscuss($BoardID = '', $mode = '')
 
         $topic_time = date('Y-m-d H:i:s', $topic_time);
         $LastTime = getLastTime($topic_last_post_id);
-        $poster_ip = long2ip($poster_ip);
+        $poster_ip = is_numeric($poster_ip) ? long2ip((int) $poster_ip) : (string) $poster_ip; // 新版論壇存字串 IP，PHP 8 傳給 long2ip() 會拋 TypeError
         $publisher = get_name_from_uid($topic_poster);
 
         $post_text = Wcag::amend($post_text);
@@ -302,7 +303,7 @@ function copyDiscuss($BoardID = '', $mode = '')
             $post_text = Wcag::amend($post_text);
 
             $post_time = date('Y-m-d H:i:s', $post_time);
-            $poster_ip = long2ip($poster_ip);
+            $poster_ip = is_numeric($poster_ip) ? long2ip((int) $poster_ip) : (string) $poster_ip; // 新版論壇存字串 IP，PHP 8 傳給 long2ip() 會拋 TypeError
             $publisher = get_name_from_uid($uid);
 
             //主題

@@ -4,6 +4,7 @@ use XoopsModules\Tadtools\FormValidator;
 use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\TadUpFiles;
 use XoopsModules\Tadtools\Utility;
+use XoopsModules\Tadtools\Wcag;
 use XoopsModules\Tad_discuss\Tools;
 /*-----------引入檔案區--------------*/
 $xoopsOption['template_main'] = 'tad_discuss_adm_main.tpl';
@@ -196,7 +197,15 @@ function update_tad_discuss_board($BoardID = '')
 {
     global $xoopsDB, $TadUpFiles;
 
-    $BoardManager = is_array($_POST['BoardManager']) ? implode(',', $_POST['BoardManager']) : $_POST['BoardManager'];
+    // 板主可能來自多選選單（陣列）或文字框（字串）；欄位沒送出時不產生 Undefined array key
+    $BoardManager = Request::getVar('BoardManager', '', 'POST');
+    $BoardManager = is_array($BoardManager) ? implode(',', $BoardManager) : (string) $BoardManager;
+    // 與新增看板一致，說明文字做無障礙修正
+    $BoardDesc   = Wcag::amend(Request::getText('BoardDesc', '', 'POST'));
+    $BoardEnable = '0' === Request::getString('BoardEnable', '1', 'POST') ? '0' : '1';
+    // 權限全不勾選時表單不會送出該欄位，預設空陣列＝撤銷全部權限（不可沿用新增時的預設群組）
+    $forum_read = Request::getArray('forum_read', [], 'POST');
+    $forum_post = Request::getArray('forum_post', [], 'POST');
 
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_discuss_board') . '` SET
     `ofBoardID` = ?,
@@ -206,17 +215,17 @@ function update_tad_discuss_board($BoardID = '')
     `BoardEnable` = ?
     WHERE `BoardID` = ?';
     Utility::query($sql, 'issssi', [
-        $_POST['ofBoardID'],
-        $_POST['BoardTitle'],
-        $_POST['BoardDesc'],
+        Request::getInt('ofBoardID', 0, 'POST'),
+        Request::getText('BoardTitle', '', 'POST'),
+        $BoardDesc,
         $BoardManager,
-        $_POST['BoardEnable'],
+        $BoardEnable,
         $BoardID,
     ]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     //寫入權限
-    Utility::save_perm($_POST['forum_read'], $BoardID, 'forum_read');
-    Utility::save_perm($_POST['forum_post'], $BoardID, 'forum_post');
+    Utility::save_perm($forum_read, $BoardID, 'forum_read');
+    Utility::save_perm($forum_post, $BoardID, 'forum_post');
 
     $TadUpFiles->set_col('BoardID', $BoardID);
     $TadUpFiles->upload_file('upfile', 1024, 120, null, '', true);
@@ -300,9 +309,13 @@ function get_tad_discuss_board_menu_options($default_BoardID = '0')
     $sql = 'SELECT `BoardID`, `BoardTitle` FROM `' . $xoopsDB->prefix('tad_discuss_board') . '` ORDER BY `BoardSort`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
+    // 合併目標不能是自己或自己的子孫看板
+    $exclude = get_tad_discuss_sub_board_ids($default_BoardID);
+    $exclude[] = (int) $default_BoardID;
+
     $option = '';
     while (list($BoardID, $BoardTitle) = $xoopsDB->fetchRow($result)) {
-        if ($BoardID == $default_BoardID) {
+        if (in_array((int) $BoardID, $exclude, true)) {
             continue;
         }
 
@@ -312,8 +325,48 @@ function get_tad_discuss_board_menu_options($default_BoardID = '0')
     return $option;
 }
 
-//刪除tad_discuss_board某筆資料資料
+// 取得某看板底下所有子孫看板編號；以 visited 防止 ofBoardID 資料成環時無限迴圈
+function get_tad_discuss_sub_board_ids($BoardID = 0)
+{
+    global $xoopsDB;
+    $BoardID = (int) $BoardID;
+    if (empty($BoardID)) {
+        return [];
+    }
+
+    $ids = [];
+    $queue = [$BoardID];
+    $visited = [$BoardID => true];
+    $sql = 'SELECT `BoardID` FROM `' . $xoopsDB->prefix('tad_discuss_board') . '` WHERE `ofBoardID` = ?';
+    while ($queue) {
+        $parent = array_shift($queue);
+        $result = Utility::query($sql, 'i', [$parent]) or Utility::web_error($sql, __FILE__, __LINE__);
+        while (list($subID) = $xoopsDB->fetchRow($result)) {
+            $subID = (int) $subID;
+            if (isset($visited[$subID])) {
+                continue;
+            }
+            $visited[$subID] = true;
+            $ids[] = $subID;
+            $queue[] = $subID;
+        }
+    }
+
+    return $ids;
+}
+
+//刪除tad_discuss_board某筆資料資料（子孫看板連同文章與檔案一併刪除）
 function delete_tad_discuss_board($BoardID = '')
+{
+    // 先刪最深層的子看板，再刪自己
+    foreach (array_reverse(get_tad_discuss_sub_board_ids($BoardID)) as $subID) {
+        delete_tad_discuss_board_only($subID);
+    }
+    delete_tad_discuss_board_only($BoardID);
+}
+
+//只刪除單一看板及其文章、檔案
+function delete_tad_discuss_board_only($BoardID = '')
 {
     global $xoopsDB, $TadUpFiles;
     $sql = 'SELECT `DiscussID` FROM `' . $xoopsDB->prefix('tad_discuss') . '` WHERE `BoardID` =? AND `ReDiscussID`=0';
@@ -335,11 +388,20 @@ function moveToBoardID($BoardID = '', $NewBoardID = '')
 {
     global $xoopsDB, $TadUpFiles;
 
-    if (empty($BoardID) or empty($NewBoardID)) {
+    if (empty($BoardID) or empty($NewBoardID) or $BoardID == $NewBoardID) {
+        return;
+    }
+
+    // 不能併入自己的子孫看板（否則子看板改掛後會形成環狀）
+    if (in_array((int) $NewBoardID, get_tad_discuss_sub_board_ids($BoardID), true)) {
         return;
     }
 
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_discuss') . '` SET `BoardID` = ? WHERE `BoardID` = ?';
+    Utility::query($sql, 'ii', [$NewBoardID, $BoardID]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+    // 子看板改掛到合併後的看板底下
+    $sql = 'UPDATE `' . $xoopsDB->prefix('tad_discuss_board') . '` SET `ofBoardID` = ? WHERE `ofBoardID` = ?';
     Utility::query($sql, 'ii', [$NewBoardID, $BoardID]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_discuss_board') . '` WHERE `BoardID` = ?';

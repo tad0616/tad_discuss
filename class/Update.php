@@ -306,4 +306,58 @@ class Update
         $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
     }
 
+    // 3.1 新增的查詢索引：資料表 => [索引名稱 => 欄位]
+    // files_center 的 col_name 是 varchar(255)，utf8mb4 時超過 MyISAM 1000 bytes 鍵長上限，只索引前 50 字
+    private static function indexList()
+    {
+        return [
+            'tad_discuss'              => [
+                'idx_re_date'       => '`ReDiscussID`, `DiscussDate`',
+                'idx_board_re_last' => '`BoardID`, `ReDiscussID`, `LastTime`',
+            ],
+            'tad_discuss_files_center' => [
+                'idx_col' => '`col_name`(50), `col_sn`',
+            ],
+        ];
+    }
+
+    // 檢查是否有尚未建立的索引
+    public static function chk_indexes()
+    {
+        return [] !== self::missingIndexes();
+    }
+
+    // 建立尚未存在的索引；失敗時拋出例外，由 onUpdate 顯示錯誤
+    public static function go_indexes()
+    {
+        global $xoopsDB;
+        foreach (self::missingIndexes() as $table => $keys) {
+            foreach ($keys as $key => $cols) {
+                $sql = 'ALTER TABLE `' . $xoopsDB->prefix($table) . "` ADD INDEX `{$key}` ({$cols})";
+                if (!$xoopsDB->queryF($sql)) {
+                    throw new \RuntimeException("{$sql}: " . $xoopsDB->error());
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static function missingIndexes()
+    {
+        global $xoopsDB;
+        $missing = [];
+        foreach (self::indexList() as $table => $keys) {
+            foreach ($keys as $key => $cols) {
+                $sql = 'SHOW INDEX FROM `' . $xoopsDB->prefix($table) . '` WHERE `Key_name` = ' . $xoopsDB->quoteString($key);
+                $result = $xoopsDB->queryF($sql);
+                if ($result && 0 == $xoopsDB->getRowsNum($result)) {
+                    $missing[$table][$key] = $cols;
+                }
+            }
+        }
+
+        return $missing;
+    }
+
 }

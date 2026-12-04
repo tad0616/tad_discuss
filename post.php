@@ -263,7 +263,7 @@ function tad_discuss_form($BoardID = '', $DiscussID = '', $ReDiscussID = '')
     </script>
     <h3 class='visually-hidden'>Post Form</h3>
     <div class='cbox'>
-    <form action='{$_SERVER['PHP_SELF']}' method='post' name='myForm' id='myForm' enctype='multipart/form-data' onsubmit='return check();'>
+    <form action='post.php' method='post' name='myForm' id='myForm' enctype='multipart/form-data' onsubmit='return check();'>
     <div class='cbox_tbl'>
     <div class='cbox_row'>
       <div>{$publisher_txt}</div>

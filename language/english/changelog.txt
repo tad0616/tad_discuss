@@ -1,3 +1,17 @@
+Tad Discuss 3.1 (released on 2026-12-04)
+====================================
+1. Security fixes: permission checks, form tokens, XSS protection and private message leaks
+2. Accessibility fixes: templates and the chat box meet WCAG 2.1 AA
+3. Replies under a private topic can again choose whether to be private
+4. Fix the chat box listing restricted boards when no board is specified, and board managers not seeing private messages
+5. Fix the chat box block border color setting having no effect
+6. Fix errors when editing a board with all permissions or managers removed
+7. Fix importing from newbb and xforum stopping under PHP 8
+8. Add database indexes to speed up list and reply queries
+9. Deleting a board also deletes its sub-boards; merging a board moves its sub-boards to the target board
+10. Fix searches with quotes or backslashes finding nothing
+11. The notification list shows the names of subscribed boards
+
 Tad Discuss 3.0 (released on 2024-12-12)
 ====================================
 1. Strengthen the spam message function

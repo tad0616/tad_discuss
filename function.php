@@ -290,7 +290,7 @@ function list_tad_discuss($DefBoardID = null)
     $xoopsTpl->assign('main_data', $main_data);
     $xoopsTpl->assign('DefBoardID', $DefBoardID);
 
-    $post_tool = ($post and !empty($DefBoardID)) ? "<a href='{$_SERVER['PHP_SELF']}?op=tad_discuss_form&BoardID=$DefBoardID' class='btn btn-default btn-secondary'><img src='images/edit.png' class='me-1 align-middle' alt='' aria-hidden='true'>" . _MD_TADDISCUS_ADD_DISCUSS . '</a>' : '';
+    $post_tool = ($post and !empty($DefBoardID)) ? "<a href='discuss.php?op=tad_discuss_form&BoardID=$DefBoardID' class='btn btn-default btn-secondary'><img src='images/edit.png' class='me-1 align-middle' alt='' aria-hidden='true'>" . _MD_TADDISCUS_ADD_DISCUSS . '</a>' : '';
 
     $FooTable   = new FooTable();
     $FooTableJS = $FooTable->render();

@@ -3,7 +3,7 @@
     <{$block.SelectBoard}>
 
         <div id="cboxdiv">
-            <iframe title="<{$smarty.const._MB_TADDISCUS_CBOX_CONTENT}>" width="100%" height="<{$block.height}>" src="<{$xoops_url}>/modules/tad_discuss/cbox.php?BoardID=<{$block.BoardID}>&amp;border_color=<{$block.border_color}>&amp;bg_color=<{$block.bg_color}>&amp;font_color=<{$block.font_color}>" name="discussCboxMain" style="border:#ababab 1px solid;overflow:auto;" id="discussCboxMain"></iframe>
+            <iframe title="<{$smarty.const._MB_TADDISCUS_CBOX_CONTENT}>" width="100%" height="<{$block.height}>" src="<{$xoops_url}>/modules/tad_discuss/cbox.php?BoardID=<{$block.BoardID}>&amp;cbox_root_msg_color=<{$block.border_color}>&amp;bg_color=<{$block.bg_color}>&amp;font_color=<{$block.font_color}>" name="discussCboxMain" style="border:#ababab 1px solid;overflow:auto;" id="discussCboxMain"></iframe>
 
             <br>
 

@@ -95,7 +95,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
         $SweetAlert = new SweetAlert2();
         $SweetAlert->setVar('method', 'post');
         $token = $GLOBALS['xoopsSecurity']->createToken();
-        $del_js = $SweetAlert->render("delete_tad_discuss_func", "{$_SERVER['PHP_SELF']}?BoardID={$DefBoardID}&op=delete_tad_discuss&XOOPS_TOKEN_REQUEST={$token}&DiscussID=", 'DiscussID');
+        $del_js = $SweetAlert->render("delete_tad_discuss_func", "cbox.php?BoardID={$DefBoardID}&op=delete_tad_discuss&XOOPS_TOKEN_REQUEST={$token}&DiscussID=", 'DiscussID');
     }
 
     // $FancyBox = new FancyBox('.fancybox_Discuss');
@@ -190,7 +190,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
         if ($show_tool and $tad_discuss_adm) {
             $tool = "<button type='button' class='del_btn' onclick=\"delete_tad_discuss_func($DiscussID)\" aria-label='" . _TAD_DEL . "' title='" . _TAD_DEL . "'><img src='" . XOOPS_URL . "/modules/tad_discuss/images/del2.gif' alt=''></button>";
         }
-        $re_button = Tools::isPublic($onlyTo, $uid, $DefBoardID) ? "<button type='button' style='font-size: 80%;border:1px solid gray;float:right;' onClick=\"window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?DiscussID={$DiscussID}&ReDiscussID={$DiscussID}&BoardID={$BoardID}','discussCboxForm')\">" . _MD_TADDISCUS_DISCUSSRE . '</button>' : '';
+        $re_button = Tools::isPublic($onlyTo, $uid, $BoardID) ? "<button type='button' style='font-size: 80%;border:1px solid gray;float:right;' onClick=\"window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?DiscussID={$DiscussID}&ReDiscussID={$DiscussID}&BoardID={$BoardID}','discussCboxForm')\">" . _MD_TADDISCUS_DISCUSSRE . '</button>' : '';
 
         $MainDiscussTitle = Tools::smiley($MainDiscussTitle);
 
@@ -206,12 +206,12 @@ function list_tad_discuss_cbox($DefBoardID = '')
             $contentColor = 'black';
         }
 
-        $isPublic = Tools::isPublic($onlyTo, $uid, $DefBoardID);
+        $isPublic = Tools::isPublic($onlyTo, $uid, $BoardID);
         $onlyToName = Tools::getOnlyToName($onlyTo);
 
         $MainDiscussTitle = $isPublic ? $MainDiscussTitle : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
         $MainDiscussContent = $isPublic ? $MainDiscussContent : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
-        $files = Tools::isPublic($onlyTo, $uid, $DefBoardID) ? $files : '';
+        $files = Tools::isPublic($onlyTo, $uid, $BoardID) ? $files : '';
 
         //die("{$DiscussTitle}<br>{$DiscussContent}");
         $showTitle = ($DiscussTitle == $DiscussContent) ? '' : "
@@ -278,8 +278,8 @@ function list_tad_discuss_cbox($DefBoardID = '')
             }
 
             $onlyToName = Tools::getOnlyToName($onlyTo);
-            $DiscussContent = Tools::isPublic($onlyTo, $uid, $DefBoardID) ? $DiscussContent : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
-            $files = Tools::isPublic($onlyTo, $uid, $DefBoardID) ? $files : '';
+            $DiscussContent = Tools::isPublic($onlyTo, $uid, $BoardID) ? $DiscussContent : sprintf(_MD_TADDISCUS_ONLYTO, $onlyToName);
+            $files = Tools::isPublic($onlyTo, $uid, $BoardID) ? $files : '';
 
             $re .= "
             $re_button

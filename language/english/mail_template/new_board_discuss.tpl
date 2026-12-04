@@ -6,7 +6,7 @@ Someone has posted a discussion thread under the "{BOARD_TITLE}" forum on the "{
 
 {DISCUSS_CONTENT}
 
-From {DISCUSS_UID} From {DISCUSS_IP}
+From {DISCUSS_UID}
 -----------
 
 You can view the full discussion thread by clicking on the following URL:

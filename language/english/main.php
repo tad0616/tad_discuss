@@ -1,6 +1,5 @@
 <?php
 xoops_loadLanguage('main', 'tadtools');
-}
 
 define('_MD_TADDISCUS_SMNAME1', 'Discussion List');
 define('_MD_TADDISCUS_SMNAME2', 'All discussions');
@@ -18,7 +17,7 @@ define('_MD_TADDISCUS_BOARD_DISCUSS', '%s topics');
 define('_MD_TADDISCUS_ALL_DISCUSS', '%s is discussed');
 define('_MD_TADDISCUS_NEEDLOGIN', 'First log in to post.');
 define('_MD_TADDISCUS_RELOAD', 'Reloading');
-define('_MD_TADDISCUS_NEED_LOGIN', "first <a href='" . XOOPS_URL . "/user.php' target='_top'> Login </a> to post. <span onclick = \' window.open ('" . XOOPS_URL . "/modules/tad_discuss/cbox.php BoardID =%s ',' discussCboxMain? '); window.open ('" . XOOPS_URL . "/modules/tad_discuss/post.php BoardID =%s ','? discussCboxForm '); \'style =' cursor: pointer; color: # 3366CC '> <img src =' images/reload.png 'alt =' reload 'align =' absmiddle 'hspace = 2>" . _MD_TADDISCUS_RELOAD . '</span> ');
+define('_MD_TADDISCUS_NEED_LOGIN', 'First <a href="' . XOOPS_URL . '/user.php" target="_top">login</a> to post. <button type="button" onclick="window.open(\'' . XOOPS_URL . '/modules/tad_discuss/cbox.php?BoardID=%s\',\'discussCboxMain\');window.open(\'' . XOOPS_URL . '/modules/tad_discuss/post.php?BoardID=%s\',\'discussCboxForm\');" style="cursor:pointer;color:#0056B3;background:none;border:0;padding:0;text-decoration:underline;"><img src="images/reload.png" alt="" aria-hidden="true">' . _MD_TADDISCUS_RELOAD . '</button>');
 define('_MD_TADDISCUS_TALK', 'said:');
 define('_MD_TADDISCUS_HAD_LIKE', 'You\'ve had this post for a discussion of articles Attitude Hello!');
 define('_MD_TADDISCUS_BOARD_UNABLE', 'The forum has been closed, cannot show message.');
@@ -26,7 +25,7 @@ define('_MD_TADDISCUS_MSG', 'Message');
 define('_MD_TADDISCUS_ONLY_ROOT', 'Private');
 define('_MD_TADDISCUS_DEFAULT_PUBLISHER', 'Visitors');
 define('_MD_TADDISCUS_RE_MSG', '%s "No reply" messages');
-define('_MD_TADDISCUS_MSG_MIN', "Will need at least %s characters, you minimum input '+ (minChr -nowChr) +' words.");
+define('_MD_TADDISCUS_MSG_MIN', 'At least %s characters are required; %s more needed.');
 define('_MD_TADDISCUS_INPUT_CODE', 'Left figures as follows:');
 define('_MD_TADDISCUS_ADD_MSG', '"%s" message:');
 define('_MD_TADDISCUS_ONLYTO', 'Sorry, this is Private Message for "%s" ');
@@ -47,3 +46,16 @@ define('_MD_TADDISCUS_CAPTCHA_ERROR', 'Did not pass validation, can not be saved
 
 define('_MD_TADDISCUS_NOBODY', 'Passing visitors');
 define('_MD_TADDISCUS_PLEASE_LOGIN', 'Please login first');
+define('_MD_TADDISCUS_LIKE', 'Like');
+define('_MD_TADDISCUS_UNLIKE', 'Unlike');
+define('_MD_TADDISCUS_CHANGE_AVATAR', 'Change avatar');
+define('_MD_TADDISCUS_PREV_SMILE', 'Previous emojis');
+define('_MD_TADDISCUS_NEXT_SMILE', 'Next emojis');
+define('_MD_TADDISCUS_INSERT_SMILE', 'Insert emoji');
+define('_MD_TADDISCUS_ATTACHMENT', 'Attachment');
+define('_MD_TADDISCUS_SELECT_BOARD', 'Select board');
+define('_MD_TADDISCUS_BOARD_NAME', 'Forum Name');
+define('_MD_TADDISCUS_BOARD_INFO', 'Forum Info');
+define('_MD_TADDISCUS_DISCUSS_LIST', 'Discussion List');
+define('_MD_TADDISCUS_NO_TITLE', 'No Title');
+define('_MD_TADDISCUS_REQUIRED', 'Required');define('_MD_TADDISCUS_ILLEGAL_REFERER', '%s is not a valid source. Please post from the forum.');

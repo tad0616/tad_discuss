@@ -1,9 +1,13 @@
 <?php
 use XoopsModules\Tadtools\Utility;
-require_once __DIR__ . '/header.php';
+// AJAX 端點：只做後台權限檢查，不經 header.php（會輸出整頁後台 HTML）
+include dirname(__DIR__) . '/preloads/autoloader.php';
+require_once dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
+$tad_discuss_adm = true;
 require_once dirname(__DIR__) . '/function.php';
+tad_discuss_post_check(true);
 $sort = 1;
-foreach ($_POST['tr'] as $BoardID) {
+foreach ((array) ($_POST['tr'] ?? []) as $BoardID) {
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_discuss_board') . '` SET `BoardSort`=? WHERE `BoardID`=?';
     Utility::query($sql, 'ii', [$sort, $BoardID]) or die('' . _MA_TADDISCUS_UPDATE_ERROR . ' (' . date('Y-m-d H:i:s') . ')');
 

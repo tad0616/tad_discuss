@@ -6,7 +6,7 @@
 
 {DISCUSS_CONTENT}
 
-發文者：{DISCUSS_UID} From {DISCUSS_IP}
+發文者：{DISCUSS_UID}
 -----------
 
 您可以點選以下位址觀看完整討論串：

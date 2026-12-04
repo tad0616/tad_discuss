@@ -1,8 +1,7 @@
   <div class="container-fluid">
-  <script type="text/javascript" src="<{$xoops_url}>/modules/tadtools/jqueryCookie/jquery.cookie.js"></script>
   <script type="text/javascript">
   $(document).ready(function() {
-    var $tabs = $("#tad_discuss_grouppermform_tabs").tabs({ cookie: { expires: 30 } , collapsible: false});
+    var $tabs = $("#tad_discuss_grouppermform_tabs").tabs({ collapsible: false }); // jQuery UI 1.10 起已無 cookie 選項，jquery.cookie 也不相容 jQuery 4
   });
   </script>
   <div id="tad_discuss_grouppermform_tabs">

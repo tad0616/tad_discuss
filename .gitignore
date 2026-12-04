@@ -219,3 +219,8 @@ pip-log.txt
 *_bak.php
 /del*.php
 *.md
+
+# 開發用文件，不隨模組發布
+MODULE-CHECK.md
+CLAUDE.md
+.agents/

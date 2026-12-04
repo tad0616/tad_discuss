@@ -18,12 +18,16 @@ $files_sn = Request::getInt('files_sn');
 switch ($op) {
     //刪除資料
     case 'delete_tad_discuss':
+        tad_discuss_post_check();
         delete_tad_discuss($DiscussID);
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
     //下載檔案
     case 'tufdl':
+        if (!Tools::canReadFile($files_sn)) {
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
         $TadUpFiles->add_file_counter($files_sn);
         exit;
 
@@ -67,20 +71,31 @@ function list_tad_discuss_cbox($DefBoardID = '')
     //取得目前使用者的群組編號
     $groups = $xoopsUser ? $xoopsUser->getGroups() : [XOOPS_GROUP_ANONYMOUS];
     $gpermHandler = xoops_getHandler('groupperm');
-    if (!$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
+    // 沒指定看板時列出所有可讀看板；不可用 checkRight(…, 0)：itemid 為 0 時核心不比對項目，任一看板可讀就會放行
+    $BoardIDs = empty($DefBoardID) ? Tools::readableBoardIDs() : [];
+    if (empty($DefBoardID) ? empty($BoardIDs) : !$gpermHandler->checkRight('forum_read', $DefBoardID, $groups, $module_id)) {
         header('location:index.php');
+        exit;
     }
 
     // $jquery = Utility::get_jquery();
 
-    $cbox_root_msg_color = Request::getString('cbox_root_msg_color', '#B4C58D');
-    $bg_color = Request::getString('bg_color', '#FFFFFF');
-    $font_color = Request::getString('font_color', '#000000');
+    // 色碼會直接放進 <style> 與 style 屬性，只接受 #色碼或英文色名，其餘退回預設值
+    $colors = ['cbox_root_msg_color' => '#B4C58D', 'bg_color' => '#FFFFFF', 'font_color' => '#000000'];
+    foreach ($colors as $name => $default) {
+        $color = Request::getString($name, $default);
+        $colors[$name] = preg_match('/^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$/', $color) ? $color : $default;
+    }
+    $cbox_root_msg_color = $colors['cbox_root_msg_color'];
+    $bg_color = $colors['bg_color'];
+    $font_color = $colors['font_color'];
 
     $del_js = '';
     if ($tad_discuss_adm) {
         $SweetAlert = new SweetAlert2();
-        $del_js = $SweetAlert->render("delete_tad_discuss_func", "{$_SERVER['PHP_SELF']}?BoardID={$DefBoardID}&op=delete_tad_discuss&DiscussID=", 'DiscussID');
+        $SweetAlert->setVar('method', 'post');
+        $token = $GLOBALS['xoopsSecurity']->createToken();
+        $del_js = $SweetAlert->render("delete_tad_discuss_func", "{$_SERVER['PHP_SELF']}?BoardID={$DefBoardID}&op=delete_tad_discuss&XOOPS_TOKEN_REQUEST={$token}&DiscussID=", 'DiscussID');
     }
 
     // $FancyBox = new FancyBox('.fancybox_Discuss');
@@ -126,7 +141,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
             window.parent.postMessage({
                 type: 'openFancybox',
                 src: imageSrc
-            }, '*');
+            }, window.location.origin); // same-origin parent only
         });
         $('img').css('max-width','100%');
         $('iframe').css('width','100%');
@@ -136,7 +151,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
     ";
     $i = 2;
 
-    $andBoardID = (empty($DefBoardID)) ? '' : "AND a.`BoardID`=?";
+    $andBoardID = (empty($DefBoardID)) ? 'AND a.`BoardID` IN (' . implode(',', $BoardIDs) . ')' : "AND a.`BoardID`=?";
 
     $sql = 'SELECT a.*, b.* FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('tad_discuss_board') . '` AS b ON a.`BoardID` = b.`BoardID` WHERE a.`ReDiscussID` = 0 AND b.`BoardEnable` = ? ' . $andBoardID . ' ORDER BY a.`LastTime` DESC LIMIT 0,10';
     $params = (empty($DefBoardID)) ? ['1'] : ['1', $DefBoardID];
@@ -154,7 +169,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
         $TadUpFiles->set_col('DiscussID', $DiscussID);
         $allfiles = $TadUpFiles->get_file();
         foreach ($allfiles as $ff) {
-            $files .= ('img' === $ff['kind']) ? "<a href='{$ff['path']}' class='fancybox_Discuss thumb' rel='group' target='_top'><img src='{$ff['tb_path']}' alt='{$ff['description']}'></a>" : "<a href='{$ff['path']}'><img src='images/file.png'></a>";
+            $files .= ('img' === $ff['kind']) ? "<a href='{$ff['path']}' class='fancybox_Discuss thumb' rel='group' target='_top'><img src='{$ff['tb_path']}' alt='" . htmlspecialchars((string) $ff['description'], ENT_QUOTES, 'UTF-8') . "'></a>" : "<a href='{$ff['path']}'><img src='images/file.png' alt='" . _MD_TADDISCUS_ATTACHMENT . "'></a>";
         }
         //以uid取得使用者名稱
         $publisher = \XoopsUser::getUnameFromId($uid, 1);
@@ -162,10 +177,10 @@ function list_tad_discuss_cbox($DefBoardID = '')
             $publisher = \XoopsUser::getUnameFromId($uid, 0);
         }
 
-        $MainDiscussTitle = $DiscussTitle;
+        $MainDiscussTitle = htmlspecialchars((string) $DiscussTitle, ENT_QUOTES, 'UTF-8');
 
         $bgcss = ($i % 2) ? 'color:#000000;background-color:#FAFBFC' : 'color:#000000;background-color:#EDF3F7';
-        $FBG_color = ($i % 2) ? '#0080C0' : '#C00080';
+        $FBG_color = ($i % 2) ? '#006699' : '#C00080';
 
         $post_date = mb_substr(date('Y-m-d H:i:s', xoops_getUserTimestamp(strtotime($DiscussDate))), 0, 16);
         //$post_date=substr($date("Y-m-d H:i:s",xoops_getUserTimestamp(strtotime($DiscussDate))),0,16);
@@ -173,20 +188,19 @@ function list_tad_discuss_cbox($DefBoardID = '')
         $show_tool = $gpermHandler->checkRight('forum_post', $BoardID, $groups, $module_id);
         $tool = '';
         if ($show_tool and $tad_discuss_adm) {
-            $tool = "<img src='" . XOOPS_URL . "/modules/tad_discuss/images/del2.gif' width=12 height=12 align=bottom hspace=2 onClick=\"delete_tad_discuss_func($DiscussID)\">";
+            $tool = "<button type='button' class='del_btn' onclick=\"delete_tad_discuss_func($DiscussID)\" aria-label='" . _TAD_DEL . "' title='" . _TAD_DEL . "'><img src='" . XOOPS_URL . "/modules/tad_discuss/images/del2.gif' alt=''></button>";
         }
         $re_button = Tools::isPublic($onlyTo, $uid, $DefBoardID) ? "<button type='button' style='font-size: 80%;border:1px solid gray;float:right;' onClick=\"window.open('" . XOOPS_URL . "/modules/tad_discuss/post.php?DiscussID={$DiscussID}&ReDiscussID={$DiscussID}&BoardID={$BoardID}','discussCboxForm')\">" . _MD_TADDISCUS_DISCUSSRE . '</button>' : '';
 
-        $MainDiscussTitle = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $MainDiscussTitle);
-        $MainDiscussTitle = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $MainDiscussTitle);
+        $MainDiscussTitle = Tools::smiley($MainDiscussTitle);
 
-        $MainDiscussContent = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussContent);
-        $MainDiscussContent = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $MainDiscussContent);
+        $MainDiscussContent = Tools::smiley($DiscussContent);
+        $MainDiscussContent = Tools::purify($MainDiscussContent);
         $MainDiscussID = $DiscussID;
 
         if ($onlyTo) {
-            $titleColor = 'red';
-            $contentColor = 'red';
+            $titleColor = '#B00020';
+            $contentColor = '#B00020';
         } else {
             $titleColor = 'darkblue';
             $contentColor = 'black';
@@ -202,7 +216,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
         //die("{$DiscussTitle}<br>{$DiscussContent}");
         $showTitle = ($DiscussTitle == $DiscussContent) ? '' : "
           {$re_button}
-          <a href='discuss.php?DiscussID={$DiscussID}' style='text-decoration:none;color:{$titleColor};border-bottom:1px dotted gray;' target='_top'>{$MainDiscussTitle}</a>
+          <a href='discuss.php?DiscussID={$DiscussID}' style='text-decoration:none;color:{$titleColor};border-bottom:1px dotted #595959;' target='_top'>{$MainDiscussTitle}</a>
         ";
         $re_button2 = ($DiscussTitle == $DiscussContent) ? $re_button : '';
 
@@ -227,7 +241,8 @@ function list_tad_discuss_cbox($DefBoardID = '')
 
         $re = '';
         $f = 2;
-        while (false !== ($all = $xoopsDB->fetchArray($result2))) {
+        // 看不到的悄悄話主題不列回覆（舊資料的回覆可能沒有 onlyTo）
+        while ($isPublic && false !== ($all = $xoopsDB->fetchArray($result2))) {
             //以下會產生這些變數： $DiscussID , $ReDiscussID , $uid , $DiscussTitle , $DiscussContent , $DiscussDate , $BoardID , $LastTime , $Counter
             foreach ($all as $k => $v) {
                 $$k = $v;
@@ -237,7 +252,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
             $TadUpFiles->set_col('DiscussID', $DiscussID);
             $allfiles = $TadUpFiles->get_file();
             foreach ($allfiles as $ff) {
-                $files .= ('img' === $ff['kind']) ? "<a href='{$ff['path']}' class='fancybox_Discuss thumb' rel='DiscussID_{$DiscussID}' target='_parent'><img src='{$ff['tb_path']}' alt='{$ff['tb_path']}'></a>" : "<a href='{$ff['path']}'><img src='images/file.png' alt='pic'></a>";
+                $files .= ('img' === $ff['kind']) ? "<a href='{$ff['path']}' class='fancybox_Discuss thumb' rel='DiscussID_{$DiscussID}' target='_parent'><img src='{$ff['tb_path']}' alt='" . htmlspecialchars((string) $ff['description'], ENT_QUOTES, 'UTF-8') . "'></a>" : "<a href='{$ff['path']}'><img src='images/file.png' alt='" . _MD_TADDISCUS_ATTACHMENT . "'></a>";
             }
 
             //以uid取得使用者名稱
@@ -250,14 +265,14 @@ function list_tad_discuss_cbox($DefBoardID = '')
 
             $tool = '';
             if ($show_tool and $tad_discuss_adm) {
-                $tool = "<img src='" . XOOPS_URL . "/modules/tad_discuss/images/del2.gif' width=12 height=12 align=bottom hspace=2 onClick=\"delete_tad_discuss_func($DiscussID)\">";
+                $tool = "<button type='button' class='del_btn' onclick=\"delete_tad_discuss_func($DiscussID)\" aria-label='" . _TAD_DEL . "' title='" . _TAD_DEL . "'><img src='" . XOOPS_URL . "/modules/tad_discuss/images/del2.gif' alt=''></button>";
             }
 
-            $DiscussContent = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussContent);
-            $DiscussContent = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $DiscussContent);
+            $DiscussContent = Tools::smiley($DiscussContent);
+            $DiscussContent = Tools::purify($DiscussContent);
 
             if ($onlyTo) {
-                $ContentColor = 'red';
+                $ContentColor = '#B00020';
             } else {
                 $ContentColor = $font_color;
             }
@@ -271,7 +286,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
             <span class='f' style='background-color:{$FBG_color}'> {$f}F </span>
             <div class='cbox_publisher'>{$publisher}</div>:
             <div class='cbox_date'>
-              <span style='border-bottom:1px dotted #FF0080;color:gray;'>{$post_date}{$tool}</span>
+              <span style='border-bottom:1px dotted #FF0080;color:#595959;'>{$post_date}{$tool}</span>
             </div>
             <div class='triangle-border top' style='line-height:150%;'>
               <div class='txt_msg' style='word-wrap:break-word;word-break:break-all;-moz-binding: url(wordwrap.xml#wordwrap);overflow: hidden;line-height:150%;padding:8px 1px;color:{$ContentColor}'>
@@ -285,7 +300,7 @@ function list_tad_discuss_cbox($DefBoardID = '')
         }
 
         $data .= "
-        <div style='width:100%;font-size: 75%;line-height:150%;{$bgcss}'>
+        <div style='width:100%;font-size: 0.875rem;line-height:150%;{$bgcss}'>
           {$mainDiscuss}
           {$re}
         </div>";

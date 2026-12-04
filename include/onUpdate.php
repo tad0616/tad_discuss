@@ -22,6 +22,13 @@ function xoops_module_update_tad_discuss(&$module, $old_version)
         Update::go_update3();
     }
 
+    // 資料修正失敗不擋模組更新，只顯示錯誤
+    try {
+        Update::fix_escaped_publisher();
+    } catch (\Exception $e) {
+        $module->setErrors($e->getMessage());
+    }
+
     if (Update::chk_chk4()) {
         Update::go_update4();
     }

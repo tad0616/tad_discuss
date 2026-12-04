@@ -107,10 +107,10 @@ class Update
         $sql = 'SELECT `uid` FROM ' . $xoopsDB->prefix('tad_discuss') . ' GROUP BY uid';
         $result = $xoopsDB->query($sql);
         while (list($uid) = $xoopsDB->fetchRow($result)) {
-            $publisher = get_name_from_uid($uid);
+            $publisher = self::get_name_from_uid($uid);
             if ($publisher) {
-                $sql = 'update ' . $xoopsDB->prefix('tad_discuss') . " set `publisher`='{$publisher}' where `uid`='{$uid}'";
-                $xoopsDB->queryF($sql);
+                $sql = 'UPDATE `' . $xoopsDB->prefix('tad_discuss') . '` SET `publisher`=? WHERE `uid`=?';
+                Utility::query($sql, 'si', [$publisher, $uid]);
             }
         }
 
@@ -144,17 +144,33 @@ class Update
         $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
     }
 
-    public function get_name_from_uid($uid = '')
+    public static function get_name_from_uid($uid = '')
     {
         global $xoopsDB;
-        $sql = 'select uname,name from `' . $xoopsDB->prefix('users') . "` where uid ='{$uid}'";
-        $result = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+        $sql = 'SELECT `uname`, `name` FROM `' . $xoopsDB->prefix('users') . '` WHERE `uid` =?';
+        $result = Utility::query($sql, 'i', [$uid]) or Utility::web_error($sql, __FILE__, __LINE__);
         list($uname, $name) = $xoopsDB->fetchRow($result);
         if (!empty($name)) {
             return $name;
         }
 
         return $uname;
+    }
+
+    // 舊版 copycbox 匯入時 publisher 存成已跳脫字串（如 O&#039;Brien），現在輸出會再跳脫一次，還原為原始值
+    public static function fix_escaped_publisher()
+    {
+        global $xoopsDB;
+        $table = $xoopsDB->prefix('tad_discuss');
+        // ponytail: 用實體樣式判斷是否跳脫過；真名剛好含「&amp;」這類字面文字會被誤還原，機率極低
+        $sql    = "SELECT DISTINCT `publisher` FROM `{$table}` WHERE `publisher` REGEXP '&(amp|lt|gt|quot|#0?39);'";
+        $result = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+
+        while (list($old) = $xoopsDB->fetchRow($result)) {
+            $new = htmlspecialchars_decode($old, ENT_QUOTES);
+            $sql = "UPDATE `{$table}` SET `publisher` = ? WHERE BINARY `publisher` = ?";
+            Utility::query($sql, 'ss', [$new, $old]) or Utility::web_error($sql, __FILE__, __LINE__);
+        }
     }
 
     //新增設定表格
@@ -190,7 +206,7 @@ class Update
     {
         global $xoopsDB;
         $sql = "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE table_name = '" . $xoopsDB->prefix('tad_discuss') . "' AND COLUMN_NAME = 'uid'";
+        WHERE table_schema = DATABASE() AND table_name = '" . $xoopsDB->prefix('tad_discuss') . "' AND COLUMN_NAME = 'uid'";
         $result = $xoopsDB->query($sql);
         list($type) = $xoopsDB->fetchRow($result);
         if ('smallint' === $type) {
@@ -215,7 +231,7 @@ class Update
     {
         global $xoopsDB;
         $sql = "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
-        WHERE table_name = '" . $xoopsDB->prefix('tad_discuss_files_center') . "' AND COLUMN_NAME = 'col_sn'";
+        WHERE table_schema = DATABASE() AND table_name = '" . $xoopsDB->prefix('tad_discuss_files_center') . "' AND COLUMN_NAME = 'col_sn'";
         $result = $xoopsDB->query($sql);
         list($type) = $xoopsDB->fetchRow($result);
         if ('smallint' === $type) {
@@ -241,11 +257,12 @@ class Update
         global $xoopsDB;
         $sql = 'SELECT count(*) FROM ' . $xoopsDB->prefix('tad_discuss') . ' WHERE BoardID=0';
         $result = $xoopsDB->query($sql);
-        if (!empty($result)) {
-            return true;
+        if (!$result) {
+            return false;
         }
+        list($count) = $xoopsDB->fetchRow($result);
 
-        return false;
+        return $count > 0;
     }
 
     public static function go_update6()
@@ -282,7 +299,7 @@ class Update
     {
         global $xoopsDB;
         $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tad_discuss_files_center') . "
-        ADD `upload_date` DATETIME NOT NULL DEFAULT '0000-00-00 00:00:00' COMMENT '上傳時間',
+        ADD `upload_date` DATETIME NOT NULL DEFAULT '1000-01-01 00:00:00' COMMENT '上傳時間',
         ADD `uid` MEDIUMINT(8) UNSIGNED NOT NULL DEFAULT 0 COMMENT '上傳者',
         ADD `tag` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '註記'
         ";

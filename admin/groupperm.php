@@ -22,7 +22,8 @@ while (false !== ($all = $xoopsDB->fetchArray($result))) {
     }
 
     //權限項目陣列
-    $item_list[$BoardID] = $BoardTitle;
+    // 核心的權限表單會把項目名稱原樣輸出，看板標題存的是原始值，先跳脫
+    $item_list[$BoardID] = htmlspecialchars((string) $BoardTitle, ENT_QUOTES, 'UTF-8');
 }
 
 //頁面標題

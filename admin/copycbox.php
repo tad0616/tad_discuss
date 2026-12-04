@@ -16,11 +16,13 @@ $DiscussID = Request::getInt('DiscussID');
 switch ($op) {
 
     case 'copycbox':
+        tad_discuss_post_check();
         $BoardID = copycbox();
         header("location: ../discuss.php?BoardID={$BoardID}");
         exit;
 
     case 'forceUpdate':
+        tad_discuss_post_check();
         copycbox($BoardID);
         header("location: ../discuss.php?BoardID={$BoardID}");
         exit;
@@ -62,7 +64,7 @@ function list_cbox()
     if (!empty($BoardID)) {
         $xoopsTpl->assign('show_error', '1');
         $xoopsTpl->assign('msg', sprintf(_MA_TADDISCUS_CBOX_EXIST, $BoardID));
-        $xoopsTpl->assign('other_msg', sprintf(_MA_TADDISCUS_CBOX_FORCE_UPDATE, $BoardID));
+        $xoopsTpl->assign('other_msg', sprintf(_MA_TADDISCUS_CBOX_FORCE_UPDATE, $BoardID, $GLOBALS['post_token']));
 
         return;
     }
@@ -165,7 +167,7 @@ function copycbox($BoardID = '')
         $msg = Wcag::amend($msg);
         $root_msg = Wcag::amend($root_msg);
 
-        $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_discuss') . '` (`ReDiscussID`, `uid`, `publisher`, `DiscussTitle`, `DiscussContent`, `DiscussDate`, `BoardID`, `LastTime`, `Counter`, `FromIP`, `Good`, `Bad` , `onlyTo`) VALUES(0, ?, ?, ?, ?, ?, ?, ?, 888, ?, "", "", ?)';
+        $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_discuss') . '` (`ReDiscussID`, `uid`, `publisher`, `DiscussTitle`, `DiscussContent`, `DiscussDate`, `BoardID`, `LastTime`, `Counter`, `FromIP`, `Good`, `Bad` , `onlyTo`) VALUES(0, ?, ?, ?, ?, ?, ?, ?, 888, ?, 0, 0, ?)';
         Utility::query($sql, 'issssisss', [$uid, $publisher, $DiscussTitle, $msg, $post_date, $BoardID, $post_date, $ip, $onlyTo]);
 
         $DiscussID = $xoopsDB->getInsertId();
@@ -174,18 +176,18 @@ function copycbox($BoardID = '')
             preg_match_all("/\(by (.*?)\)/", $root_msg, $match);
             $publisher = $match[1][0];
             if (empty($publisher)) {
-                $publisher = $xoopsUser->name();
+                $publisher = $xoopsUser->name('n');
             } else {
                 $root_uid = get_uid_from_uname($publisher);
             }
 
             $onlyToUid = ($only_root) ? $uid : '';
             if (empty($publisher)) {
-                $publisher = $xoopsUser->uname();
+                $publisher = $xoopsUser->uname('n');
             }
 
-            $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_discuss') . '` ( `ReDiscussID`, `uid`, `publisher`, `DiscussTitle`, `DiscussContent`, `DiscussDate`, `BoardID`, `LastTime`, `Counter`, `FromIP`, `Good`, `Bad`, `onlyTo`) VALUES (?, ?, ?, RE:?, ?, ?, ?, ?, 888, ?, ?, ?, ?)';
-            Utility::query($sql, 'iissssisssss', [$DiscussID, $root_uid, $publisher, $DiscussTitle, $root_msg, $post_date, $BoardID, $post_date, $ip, '', '', $onlyToUid]);
+            $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_discuss') . '` ( `ReDiscussID`, `uid`, `publisher`, `DiscussTitle`, `DiscussContent`, `DiscussDate`, `BoardID`, `LastTime`, `Counter`, `FromIP`, `Good`, `Bad`, `onlyTo`) VALUES (?, ?, ?, CONCAT(\'RE:\', ?), ?, ?, ?, ?, 888, ?, 0, 0, ?)';
+            Utility::query($sql, 'iissssisss', [$DiscussID, $root_uid, $publisher, $DiscussTitle, $root_msg, $post_date, $BoardID, $post_date, $ip, $onlyToUid]);
 
         }
     }

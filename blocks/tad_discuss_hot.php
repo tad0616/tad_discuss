@@ -14,11 +14,17 @@ if (!class_exists('XoopsModules\Tad_discuss\Tools')) {
 function tad_discuss_hot($options)
 {
     global $xoopsDB;
-    $andLimit = ($options[0] > 0) ? "LIMIT 0, $options[0]" : '';
-    $sql = 'SELECT a.*, b.* FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('tad_discuss_board') . '` AS b ON a.`BoardID` = b.`BoardID` WHERE a.`ReDiscussID` = 0 ORDER BY a.`Counter` DESC ' . $andLimit;
+    $limit    = (int) $options[0];
+    $andLimit = ($limit > 0) ? "LIMIT 0, {$limit}" : '';
+    $block = [];
+    $BoardIDs = Tools::readableBoardIDs();
+    if (empty($BoardIDs)) {
+        return $block;
+    }
+    $inBoardID = implode(',', $BoardIDs);
+    $sql = 'SELECT a.*, b.* FROM `' . $xoopsDB->prefix('tad_discuss') . '` AS a LEFT JOIN `' . $xoopsDB->prefix('tad_discuss_board') . '` AS b ON a.`BoardID` = b.`BoardID` WHERE a.`ReDiscussID` = 0 AND a.`BoardID` IN (' . $inBoardID . ') ORDER BY a.`Counter` DESC ' . $andLimit;
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $block = [];
     $i = 1;
     while (false !== ($all = $xoopsDB->fetchArray($result))) {
         //以下會產生這些變數： $DiscussID , $ReDiscussID , $uid , $DiscussTitle , $DiscussContent , $DiscussDate , $BoardID , $LastTime , $Counter
@@ -52,12 +58,11 @@ function tad_discuss_hot($options)
         $DiscussDate = mb_substr($DiscussDate, 0, 16);
         $class = $i % 2 ? 'odd' : 'even';
 
-        $showDiscussTitle = str_replace('[s', "<img src='" . XOOPS_URL . '/modules/tad_discuss/images/smiles/s', $DiscussTitle);
-        $showDiscussTitle = str_replace('.gif]', ".gif' alt='emoji' class='emoji'>", $showDiscussTitle);
-
         $isPublic = Tools::isPublic($onlyTo, $uid, $BoardID);
         $onlyToName = Tools::getOnlyToName($onlyTo);
-        $DiscussTitle = $isPublic ? $DiscussTitle : sprintf(_MB_TADDISCUS_ONLYTO, $onlyToName);
+        $DiscussTitle = $isPublic ? htmlspecialchars((string) $DiscussTitle, ENT_QUOTES, 'UTF-8') : sprintf(_MB_TADDISCUS_ONLYTO, $onlyToName);
+
+        $showDiscussTitle = Tools::smiley($DiscussTitle);
 
         $block['discuss'][$i]['class'] = $class;
         $block['discuss'][$i]['DiscussTitle'] = $DiscussTitle;
@@ -89,15 +94,15 @@ function tad_discuss_hot_edit($options)
     $form = "
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_SHOW_DISCUSS_AMOUNT . "</lable>
+            <label class='my-label' for='tad_discuss_hot_opt0'>" . _MB_TADDISCUS_SHOW_DISCUSS_AMOUNT . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
+                <input type='text' class='my-input' name='options[0]' id='tad_discuss_hot_opt0' value='{$options[0]}' size=6>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADDISCUS_WITHIN_DAYS_DISCUSS . "</lable>
+            <label class='my-label' for='tad_discuss_hot_opt1'>" . _MB_TADDISCUS_WITHIN_DAYS_DISCUSS . "</label>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[1]' value='{$options[1]}' size=6>
+                <input type='text' class='my-input' name='options[1]' id='tad_discuss_hot_opt1' value='{$options[1]}' size=6>
             </div>
         </li>
     </ol>";
